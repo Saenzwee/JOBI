@@ -2106,6 +2106,11 @@ describe('AdminUsers', () => {
   it('should submit valid registration from HTML form', () => {
 
     fixture.detectChanges();
+    createUser.mockReturnValue(of({
+  ...worker,
+  id: 10,
+  email: validForm.email
+}));
 
     component.openCreate();
     fillValidForm();
