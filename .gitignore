@@ -1,0 +1,42 @@
+# Dependencies and build outputs
+**/node_modules/
+**/target/
+**/dist/
+**/.angular/
+**/coverage/
+**/out-tsc/
+
+# Local secrets/configuration
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/application-secret.properties
+*.pem
+*.key
+*.jks
+*.p12
+
+# Private files and uploaded documents
+/jobi-backend/data/
+/jobi-backend/uploads/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.zip
+
+# SonarQube
+**/.scannerwork/
+**/.sonar/
+
+# IDE and OS
+.DS_Store
+Thumbs.db
+**/.idea/
+**/.vscode/
+**/.settings/
+**/.classpath
+**/.project
+# OpenAPI local backups
+/jobi-frontend/openapi-backup/
