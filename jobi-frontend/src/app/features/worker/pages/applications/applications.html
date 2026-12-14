@@ -1,0 +1,326 @@
+<section class="applications-page">
+
+  <header class="page-banner">
+    <div>
+      <span class="banner-label">MI ACTIVIDAD LABORAL</span>
+      <h1>Mis postulaciones</h1>
+      <p>
+        Gestiona y realiza el seguimiento de tus
+        oportunidades laborales.
+      </p>
+    </div>
+
+    <a routerLink="/worker/job-search"
+       class="btn-primary">
+      + Buscar empleo
+    </a>
+  </header>
+
+  <section class="stats-grid">
+
+    <article class="stat-card total">
+      <span class="stat-label">Total postulaciones</span>
+      <strong>{{ total() }}</strong>
+      <span class="stat-description">Historial completo</span>
+    </article>
+
+    <article class="stat-card pending">
+      <span class="stat-label">Pendientes</span>
+      <strong>{{ pending() }}</strong>
+      <span class="stat-description">En espera de respuesta</span>
+    </article>
+
+    <article class="stat-card accepted">
+      <span class="stat-label">Aceptadas</span>
+      <strong>{{ accepted() }}</strong>
+      <span class="stat-description">Oportunidades aprobadas</span>
+    </article>
+
+    <article class="stat-card rejected">
+      <span class="stat-label">Rechazadas</span>
+      <strong>{{ rejected() }}</strong>
+      <span class="stat-description">No seleccionadas</span>
+    </article>
+
+    <article class="stat-card cancelled">
+      <span class="stat-label">Canceladas</span>
+      <strong>{{ cancelled() }}</strong>
+      <span class="stat-description">Retiradas por ti</span>
+    </article>
+
+  </section>
+
+  <section class="applications-panel">
+
+    <div class="panel-header">
+      <div>
+        <h2>Historial de postulaciones</h2>
+        <p>Consulta el estado de tus solicitudes.</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-outline"
+        [disabled]="loading()"
+        (click)="loadApplications()">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="filters">
+
+      @for(item of filters; track item.value) {
+        <button
+          type="button"
+          [class.active]="filter() === item.value"
+          [attr.aria-pressed]="filter() === item.value"
+          (click)="changeFilter(item.value)">
+          {{ item.name }}
+        </button>
+      }
+
+    </div>
+
+    @if(success()) {
+      <div class="alert alert-success" role="status">
+        {{ success() }}
+      </div>
+    }
+
+    @if(error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+      </div>
+    }
+    @if(cvError()) {
+      <div class="alert alert-error" role="alert">{{ cvError() }}</div>
+    }
+
+    @if(loading()) {
+
+      <div class="empty-state">
+        <div class="spinner"></div>
+        <h3>Cargando postulaciones...</h3>
+        <p>Estamos consultando tu historial laboral.</p>
+      </div>
+
+    } @else if(filteredApplications().length === 0) {
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.5">
+            <rect x="3" y="7" width="18" height="14" rx="2"/>
+            <path d="M8 7V4h8v3M3 13h18"/>
+          </svg>
+        </div>
+
+        @if(error()) {
+          <h3>No se pudo consultar el historial</h3>
+          <a routerLink="/worker/profile"
+             class="btn-primary">
+            Ir a mi perfil
+          </a>
+        } @else {
+          <h3>No hay postulaciones para mostrar</h3>
+          <p>Explora nuevas oportunidades laborales en JOBI.</p>
+
+          <a routerLink="/worker/job-search"
+             class="btn-primary">
+            Explorar ofertas
+          </a>
+        }
+
+      </div>
+
+    } @else {
+
+      <div class="results-label">
+        {{ filteredApplications().length }}
+        postulaciones encontradas
+      </div>
+
+      <div class="applications-list">
+
+        @for (
+          application of filteredApplications();
+          track application.id
+        ) {
+
+          <article class="application-card">
+
+            <div class="card-header">
+
+              <div class="company-avatar">
+                {{ getInitials(application.companyName) }}
+              </div>
+
+              <div class="company-info">
+                <h3>{{ application.jobTitle }}</h3>
+                <p>{{ application.companyName }}</p>
+              </div>
+
+              <span
+                class="status"
+                [attr.data-status]="application.status">
+                {{ formatStatus(application.status) }}
+              </span>
+
+            </div>
+
+            <div class="card-body">
+
+              <div class="application-date">
+                Postulado el
+                {{ application.applicationDate |
+                   date:'dd/MM/yyyy' }}
+                ·
+                @switch(application.employmentType) {
+                  @case('FORMAL') { Empleo formal }
+                  @case('INFORMAL') { Empleo informal }
+                  @default { Pendiente de clasificación }
+                }
+              </div>
+
+              @if(application.message) {
+                <div class="application-message">
+                  <strong>Mensaje enviado</strong>
+                  <p>{{ application.message }}</p>
+                </div>
+              }
+
+              <div class="status-description">
+
+                @switch(application.status) {
+
+                  @case('PENDIENTE') {
+                    Tu postulación está siendo considerada.
+                  }
+
+                  @case('ACEPTADA') {
+                    El empleador aceptó tu postulación.
+                  }
+
+                  @case('RECHAZADA') {
+                    El empleador no seleccionó tu postulación.
+                  }
+
+                  @case('CANCELADA') {
+                    Retiraste tu postulación a esta oferta.
+                  }
+
+                }
+
+              </div>
+
+            </div>
+
+            <div class="card-actions">
+
+              <a
+                [routerLink]="['/job-offers', application.jobOfferId]"
+                class="btn-outline">
+                Ver oferta laboral
+              </a>
+
+              @if(application.employmentType === 'FORMAL' && application.cvAvailable) {
+                <button type="button" class="btn-outline"
+                  [disabled]="downloadingCvId() === application.id"
+                  (click)="downloadCv(application)">
+                  {{ downloadingCvId() === application.id ? 'Descargando CV...' : 'Descargar mi CV' }}
+                </button>
+              }
+
+              @if(application.employmentType === 'FORMAL' && application.status === 'PENDIENTE') {
+                <input #cvReplacement type="file" accept=".pdf,application/pdf" hidden
+                  (change)="replaceCv(application, $event)">
+                <button type="button" class="btn-outline"
+                  [disabled]="replacingCvId() === application.id"
+                  (click)="cvReplacement.click()">
+                  {{ replacingCvId() === application.id
+                    ? 'Reemplazando CV...'
+                    : application.cvAvailable ? 'Reemplazar CV' : 'Adjuntar CV' }}
+                </button>
+              }
+
+              @if(application.status === 'PENDIENTE') {
+
+                <button
+                  type="button"
+                  class="btn-danger-outline"
+                  (click)="openConfirmation(application)">
+                  Cancelar postulación
+                </button>
+
+              }
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+  </section>
+
+</section>
+
+@if(selectedApplication(); as application) {
+
+  <div class="modal-backdrop">
+
+    <section
+      class="confirmation-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title">
+
+      <div class="warning-icon">!</div>
+
+      <h2 id="modal-title">¿Cancelar postulación?</h2>
+
+      <p>
+        Estás a punto de retirar tu postulación para
+        <strong>{{ application.jobTitle }}</strong>
+        en {{ application.companyName }}.
+      </p>
+
+      <div class="modal-warning">
+        Esta acción no se puede deshacer.
+        No podrás volver a postular a esta misma oferta.
+        El CV adjunto dejará de estar disponible para el empleador.
+      </div>
+
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="btn-outline"
+          [disabled]="cancelling()"
+          (click)="closeConfirmation()">
+          Conservar postulación
+        </button>
+
+        <button
+          type="button"
+          class="btn-danger"
+          [disabled]="cancelling()"
+          (click)="confirmCancellation()">
+          {{ cancelling()
+             ? 'Cancelando...'
+             : 'Sí, cancelar' }}
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

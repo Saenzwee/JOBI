@@ -1,0 +1,116 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ADMINISTRACIÓN</span>
+      <h1>Empleadores</h1>
+      <p>Consulta los perfiles y datos de identificación registrados.</p>
+    </div>
+    <button type="button" class="button button-outline" (click)="loadEmployers()"
+      [disabled]="loading()">Actualizar</button>
+  </header>
+
+  <p class="admin-info" role="note">
+    El backend no registra documentos ni un estado de verificación. Por ello, esta sección permite
+    consultar los datos ingresados, pero no aprobar ni rechazar verificaciones.
+  </p>
+
+  <section class="page-card">
+    <div class="card-heading">
+      <div>
+        <h2>Perfiles de empleadores</h2>
+        <p>Los tipos se muestran según el valor registrado en el perfil.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" aria-label="Buscar empleador"
+        placeholder="Buscar por nombre, correo, RUC o ubicación"
+        [value]="searchText()" (input)="setSearchText($any($event.target).value)">
+      <select aria-label="Filtrar por tipo" [value]="employerTypeFilter()"
+        (change)="setEmployerTypeFilter($any($event.target).value)">
+        <option value="TODOS">Todos los tipos</option>
+        @for(type of employerTypes(); track type) {
+          <option [value]="type">{{ formatEmployerType(type) }}</option>
+        }
+      </select>
+    </div>
+
+    @if(error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    @if(loading()) {
+      <div class="empty-state compact"><div class="spinner"></div><p>Cargando empleadores...</p></div>
+    } @else if(filteredEmployers().length === 0) {
+      <div class="empty-state compact">
+        <h3>No hay empleadores para mostrar</h3>
+        <p>Prueba con otros términos o filtros.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Empleador</th>
+              <th>Tipo</th>
+              <th>RUC</th>
+              <th>Ubicación</th>
+              <th>Verificación</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(record of filteredEmployers(); track record.user.id) {
+              <tr>
+                <td>
+                  <strong>{{ getEmployerName(record) }}</strong>
+                  <small>{{ record.user.email }}</small>
+                </td>
+                <td>{{ formatEmployerType(record.profile?.employerType) }}</td>
+                <td>{{ record.profile?.ruc || 'No registrado' }}</td>
+                <td>{{ record.profile?.location || 'No registrada' }}</td>
+                <td><span class="admin-state">No disponible</span></td>
+                <td>
+                  <button type="button" class="button button-outline"
+                    (click)="selectedEmployer.set(record)">Consultar perfil</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if(selectedEmployer(); as record) {
+  <div class="modal-backdrop" (click)="selectedEmployer.set(null)">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-employer-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-employer-title">Perfil del empleador</h2>
+          <p>{{ getEmployerName(record) }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="selectedEmployer.set(null)">×</button>
+      </header>
+      @if(record.profile; as profile) {
+        <div class="detail-grid">
+          <div class="detail-item"><span>Tipo de empleador</span><strong>{{ formatEmployerType(profile.employerType) }}</strong></div>
+          <div class="detail-item"><span>Correo</span><strong>{{ record.user.email }}</strong></div>
+          <div class="detail-item"><span>RUC</span><strong>{{ profile.ruc || 'No registrado' }}</strong></div>
+          <div class="detail-item"><span>Dirección</span><strong>{{ profile.address || 'No registrada' }}</strong></div>
+          <div class="detail-item"><span>Ubicación</span><strong>{{ profile.location || 'No registrada' }}</strong></div>
+          <div class="detail-item full-width"><span>Descripción</span><strong>{{ profile.description || 'Sin descripción' }}</strong></div>
+          <div class="detail-item full-width"><span>Verificación</span><strong>No existe estado ni documentación de verificación en el backend.</strong></div>
+        </div>
+      } @else {
+        <div class="empty-state compact">
+          <h3>Perfil no registrado</h3>
+          <p>La cuenta tiene rol de empleador, pero no se encontró un perfil asociado.</p>
+        </div>
+      }
+    </section>
+  </div>
+}

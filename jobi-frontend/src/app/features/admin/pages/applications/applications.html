@@ -1,0 +1,130 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ADMINISTRACIÓN</span>
+      <h1>Postulaciones</h1>
+      <p>Supervisa solicitudes y decisiones sin modificarlas desde este panel.</p>
+    </div>
+    <button type="button" class="button button-outline" (click)="loadApplications()"
+      [disabled]="loading()">Actualizar</button>
+  </header>
+
+  <section class="page-card">
+    <div class="card-heading">
+      <div>
+        <h2>Historial de postulaciones</h2>
+        <p>Consulta trabajador, oferta, estado y fecha de registro.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" aria-label="Buscar postulación"
+        placeholder="Buscar por trabajador, puesto o empleador"
+        [value]="searchText()" (input)="setSearchText($any($event.target).value)">
+      <select aria-label="Filtrar por estado" [value]="statusFilter()"
+        (change)="setStatusFilter($any($event.target).value)">
+        <option value="TODAS">Todos los estados</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="ACEPTADA">Aceptada</option>
+        <option value="RECHAZADA">Rechazada</option>
+        <option value="CANCELADA">Cancelada</option>
+      </select>
+    </div>
+
+    @if(error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    @if(loading()) {
+      <div class="empty-state compact"><div class="spinner"></div><p>Cargando postulaciones...</p></div>
+    } @else if(filteredApplications().length === 0) {
+      <div class="empty-state compact">
+        <h3>No hay postulaciones para mostrar</h3>
+        <p>Prueba con otros términos o filtros.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trabajador</th>
+              <th>Oferta</th>
+              <th>Empleador</th>
+              <th>Tipo de empleo</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(application of filteredApplications(); track application.id) {
+              <tr>
+                <td><strong>{{ application.workerFirstName }} {{ application.workerLastName }}</strong><small>{{ application.occupation }}</small></td>
+                <td>{{ application.jobTitle }}</td>
+                <td>{{ application.companyName }}</td>
+                <td>
+                  @switch(application.employmentType) {
+                    @case('FORMAL') { Formal }
+                    @case('INFORMAL') { Informal }
+                    @default { Pendiente de clasificación }
+                  }
+                </td>
+                <td><span class="status-badge" [class]="'status-badge status-' + application.status.toLowerCase()">{{ application.status }}</span></td>
+                <td>{{ formatDate(application.applicationDate) }}</td>
+                <td>
+                  <button type="button" class="button button-outline"
+                    (click)="viewApplication(application)">Consultar</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if(selectedApplication(); as application) {
+  <div class="modal-backdrop" (click)="selectedApplication.set(null)">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-application-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-application-title">Detalle de postulación</h2>
+          <p>{{ application.workerFirstName }} {{ application.workerLastName }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="selectedApplication.set(null)">×</button>
+      </header>
+      @if(loadingApplicationDetail()) {
+        <div class="empty-state compact"><div class="spinner"></div><p>Cargando detalle...</p></div>
+      }
+      @if(detailError()) {
+        <div class="alert alert-error" role="alert">{{ detailError() }}</div>
+      }
+      @if(!loadingApplicationDetail() && !detailError()) {
+      <div class="detail-grid">
+        <div class="detail-item"><span>Ocupación</span><strong>{{ application.occupation }}</strong></div>
+        <div class="detail-item"><span>Oferta</span><strong>{{ application.jobTitle }}</strong></div>
+        <div class="detail-item"><span>Empleador</span><strong>{{ application.companyName }}</strong></div>
+        <div class="detail-item"><span>Tipo de empleo</span><strong>{{ application.employmentType || 'Pendiente de clasificación' }}</strong></div>
+        <div class="detail-item"><span>Estado</span><strong>{{ application.status }}</strong></div>
+        <div class="detail-item"><span>Fecha de registro</span><strong>{{ formatDate(application.applicationDate) }}</strong></div>
+        @if(application.skillsSnapshot) {
+          <div class="detail-item full-width"><span>Habilidades declaradas</span><strong>{{ application.skillsSnapshot }}</strong></div>
+        }
+        @if(application.experienceSnapshot) {
+          <div class="detail-item full-width"><span>Experiencia declarada</span><strong>{{ application.experienceSnapshot }}</strong></div>
+        }
+        @if(application.availabilitySnapshot) {
+          <div class="detail-item full-width"><span>Disponibilidad</span><strong>{{ application.availabilitySnapshot }}</strong></div>
+        }
+        <div class="detail-item full-width"><span>Mensaje</span><strong>{{ application.message || 'Sin mensaje' }}</strong></div>
+      </div>
+      <p class="admin-info">
+        La decisión de contratación corresponde al empleador responsable. Este panel es de supervisión.
+      </p>
+      }
+    </section>
+  </div>
+}

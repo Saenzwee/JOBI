@@ -1,0 +1,189 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">FORMALIZACIÓN LABORAL</span>
+      <h1>Mis contratos</h1>
+      <p>Crea contratos desde postulaciones aceptadas y administra las transiciones permitidas.</p>
+    </div>
+    <a routerLink="/employer/applications" class="button button-outline">Ver postulaciones</a>
+  </header>
+
+  @if(success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+  @if(actionError()) {
+    <div class="alert alert-error" role="alert">{{ actionError() }}</div>
+  }
+  @if(error()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="button button-outline" (click)="loadContracts()">Intentar nuevamente</button>
+    </div>
+  }
+
+  @if(loading()) {
+    <div class="state-card" role="status">
+      <span class="spinner"></span>
+      <h2>Cargando contratos</h2>
+    </div>
+  } @else {
+    <section class="page-card">
+      <header class="card-heading">
+        <div>
+          <h2>Postulaciones aceptadas sin contrato</h2>
+          <p>Solo estas postulaciones pueden iniciar la creación de un contrato.</p>
+        </div>
+      </header>
+
+      @if(applicationsWithContract().length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Candidato</th><th>Oferta</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              @for(application of applicationsWithContract(); track application.id) {
+                <tr>
+                  <td><strong>{{ application.workerFirstName }} {{ application.workerLastName }}</strong><small>{{ application.occupation }}</small></td>
+                  <td>{{ getOfferTitle(application.jobOfferId) }}</td>
+                  <td><span class="status-badge status-aceptada">{{ application.status }}</span></td>
+                  <td>
+                    <button type="button" class="button button-primary" (click)="openCreateForm(application)">
+                      Crear contrato
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state compact">
+          <p>No tienes postulaciones aceptadas pendientes de contrato.</p>
+        </div>
+      }
+    </section>
+
+    <section class="page-card">
+      <header class="card-heading">
+        <div>
+          <h2>Contratos registrados</h2>
+          <p>{{ contracts().length }} contratos asociados a tus ofertas.</p>
+        </div>
+      </header>
+
+      @if(contracts().length) {
+        <div class="contract-grid">
+          @for(contract of contracts(); track contract.id) {
+            <article class="contract-card">
+              <header class="contract-header">
+                <span class="avatar">{{ getInitials(contract.workerFirstName) }}</span>
+                <div>
+                  <h3>{{ contract.workerFirstName }} {{ contract.workerLastName }}</h3>
+                  <p>{{ getOfferTitle(contract.jobOfferId) }}</p>
+                </div>
+                <span class="status-badge" [class]="'status-badge status-' + contract.status.toLowerCase()">
+                  {{ contract.status }}
+                </span>
+              </header>
+
+              <div class="card-meta">
+                <span>Inicio: {{ formatDate(contract.startDate) }}</span>
+                <span>Término: {{ formatDate(contract.endDate) }}</span>
+                <span>Salario: {{ contract.salary | currency:'PEN':'symbol':'1.2-2':'es-PE' }}</span>
+              </div>
+
+              @if(contract.conditions) {
+                <p>{{ contract.conditions }}</p>
+              }
+
+              <div class="alert alert-info" role="note">
+                @if(contract.status === 'PENDIENTE') {
+                  Esperando aceptación del trabajador. Puedes cancelar este contrato pendiente.
+                } @else if(contract.status === 'ACTIVO') {
+                  El contrato está activo. El empleador puede marcarlo como finalizado.
+                } @else {
+                  Este contrato ya no admite cambios de estado.
+                }
+              </div>
+
+              <div class="button-group">
+                @if(canCancel(contract)) {
+                  <button type="button" class="button button-danger"
+                    [disabled]="busyContractId() === contract.id"
+                    (click)="updateStatus(contract, 'CANCELADO')">
+                    Cancelar contrato
+                  </button>
+                }
+                @if(canFinalize(contract)) {
+                  <button type="button" class="button button-primary"
+                    [disabled]="busyContractId() === contract.id"
+                    (click)="updateStatus(contract, 'FINALIZADO')">
+                    Finalizar contrato
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="empty-state compact">
+          <p>Aún no hay contratos registrados.</p>
+        </div>
+      }
+    </section>
+
+    <div class="alert alert-info" role="note">
+      Según las reglas del backend, el trabajador activa un contrato pendiente; el empleador puede cancelar uno pendiente o finalizar uno activo. Solo administración puede cancelar contratos activos.
+    </div>
+  }
+
+  @if(selectedApplication(); as application) {
+    <div class="modal-backdrop" (click)="closeCreateForm()">
+      <section class="modal-card" role="dialog" aria-modal="true"
+        aria-labelledby="create-contract-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading">
+          <div>
+            <h2 id="create-contract-title">Crear contrato</h2>
+            <p>{{ application.workerFirstName }} {{ application.workerLastName }} · {{ getOfferTitle(application.jobOfferId) }}</p>
+          </div>
+          <button type="button" class="icon-button" aria-label="Cerrar"
+            [disabled]="saving()" (click)="closeCreateForm()">×</button>
+        </header>
+
+        @if(actionError()) {
+          <div class="alert alert-error" role="alert">{{ actionError() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="createContract()">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="startDate">Fecha de inicio *</label>
+              <input id="startDate" type="date" formControlName="startDate">
+            </div>
+            <div class="form-field">
+              <label for="endDate">Fecha de término</label>
+              <input id="endDate" type="date" formControlName="endDate">
+            </div>
+            <div class="form-field">
+              <label for="salary">Salario (PEN) *</label>
+              <input id="salary" type="number" min="0.01" step="0.01" formControlName="salary">
+              @if(form.controls.salary.touched && form.controls.salary.invalid) {
+                <span class="form-error">Ingresa un salario mayor que cero, con hasta dos decimales y no superior a S/ 99 999 999,99.</span>
+              }
+            </div>
+            <div class="form-field full-width">
+              <label for="conditions">Condiciones</label>
+              <textarea id="conditions" rows="5" maxlength="5000" formControlName="conditions"></textarea>
+              <small>Máximo 5000 caracteres.</small>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" [disabled]="saving()" (click)="closeCreateForm()">Cancelar</button>
+            <button type="submit" class="button button-primary" [disabled]="saving()">
+              {{ saving() ? 'Creando...' : 'Crear contrato' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+</section>

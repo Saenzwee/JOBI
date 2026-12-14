@@ -1,0 +1,4 @@
+com.jobi.repository.JobOfferLockOperations=com.jobi.dataaccess.JobOfferLockOperationsImpl
+com.jobi.repository.ApplicationLockOperations=com.jobi.dataaccess.ApplicationLockOperationsImpl
+com.jobi.repository.ContractLockOperations=com.jobi.dataaccess.ContractLockOperationsImpl
+com.jobi.repository.JobOfferSearchOperations=com.jobi.dataaccess.JobOfferSearchOperationsImpl

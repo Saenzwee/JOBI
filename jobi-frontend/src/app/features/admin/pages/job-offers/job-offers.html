@@ -1,0 +1,130 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ADMINISTRACIÓN</span>
+      <h1>Ofertas laborales</h1>
+      <p>Consulta y filtra publicaciones sin alterar su estado.</p>
+    </div>
+    <button type="button" class="button button-outline" (click)="loadOffers()"
+      [disabled]="loading()">Actualizar</button>
+  </header>
+
+  <section class="page-card">
+    <div class="card-heading">
+      <div>
+        <h2>Publicaciones de JOBI</h2>
+        <p>La gestión administrativa de estados no está disponible en el backend.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" aria-label="Buscar oferta"
+        placeholder="Buscar por puesto, empleador o descripción"
+        [value]="searchText()" (input)="setSearchText($any($event.target).value)">
+      <select aria-label="Filtrar por empleo" [value]="employmentTypeFilter()"
+        (change)="setEmploymentTypeFilter($any($event.target).value)">
+        <option value="TODOS">Todos los tipos</option>
+        <option value="FORMAL">Formal</option>
+        <option value="INFORMAL">Informal</option>
+        <option value="SIN_CLASIFICAR">Pendiente de clasificación</option>
+      </select>
+      <select aria-label="Filtrar por estado" [value]="statusFilter()"
+        (change)="setStatusFilter($any($event.target).value)">
+        <option value="TODOS">Todos los estados</option>
+        @for(status of statuses(); track status) {
+          <option [value]="status">{{ status }}</option>
+        }
+      </select>
+      <select aria-label="Filtrar por categoría" [value]="categoryFilter()"
+        (change)="setCategoryFilter($any($event.target).value)">
+        <option value="">Todas las categorías</option>
+        @for(category of categories(); track category) {
+          <option [value]="category">{{ category }}</option>
+        }
+      </select>
+      <input type="search" aria-label="Filtrar por ubicación"
+        placeholder="Ubicación"
+        [value]="locationFilter()" (input)="setLocationFilter($any($event.target).value)">
+    </div>
+
+    @if(error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    @if(loading()) {
+      <div class="empty-state compact"><div class="spinner"></div><p>Cargando ofertas...</p></div>
+    } @else if(filteredOffers().length === 0) {
+      <div class="empty-state compact">
+        <h3>No hay ofertas para mostrar</h3>
+        <p>Prueba con otros términos o filtros.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Oferta</th>
+              <th>Empleador</th>
+              <th>Tipo</th>
+              <th>Categoría</th>
+              <th>Ubicación</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(offer of filteredOffers(); track offer.id) {
+              <tr>
+                <td><strong>{{ offer.title }}</strong><small>Publicada {{ formatDate(offer.publishedAt) }}</small></td>
+                <td><strong>{{ offer.companyName || 'Empleador' }}</strong><small>ID: {{ offer.employerId }}</small></td>
+                <td>{{ formatEmploymentType(offer.employmentType) }}</td>
+                <td>{{ offer.category }}</td>
+                <td>{{ offer.location }}</td>
+                <td><span class="status-badge" [class]="'status-badge status-' + offer.status.toLowerCase()">{{ offer.status }}</span></td>
+                <td>
+                  <button type="button" class="button button-outline"
+                    (click)="viewOffer(offer)">Consultar</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if(selectedOffer(); as offer) {
+  <div class="modal-backdrop" (click)="selectedOffer.set(null)">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-offer-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-offer-title">{{ offer.title }}</h2>
+          <p>{{ offer.companyName || 'Empleador' }} · ID {{ offer.employerId }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="selectedOffer.set(null)">×</button>
+      </header>
+      @if(loadingOfferDetail()) {
+        <div class="empty-state compact"><div class="spinner"></div><p>Cargando detalle...</p></div>
+      }
+      @if(detailError()) {
+        <div class="alert alert-error" role="alert">{{ detailError() }}</div>
+      }
+      @if(!loadingOfferDetail() && !detailError()) {
+      <div class="detail-grid">
+        <div class="detail-item"><span>Tipo de empleo</span><strong>{{ formatEmploymentType(offer.employmentType) }}</strong></div>
+        <div class="detail-item"><span>Estado</span><strong>{{ offer.status }}</strong></div>
+        <div class="detail-item"><span>Categoría</span><strong>{{ offer.category }}</strong></div>
+        <div class="detail-item"><span>Ubicación</span><strong>{{ offer.location }}</strong></div>
+        <div class="detail-item"><span>Modalidad</span><strong>{{ offer.modality }}</strong></div>
+        <div class="detail-item"><span>Disponibilidad</span><strong>{{ offer.availability || 'No especificada' }}</strong></div>
+        <div class="detail-item"><span>Remuneración</span><strong>{{ offer.salary === null ? 'No especificada' : offer.salary }} {{ offer.salaryType || '' }}</strong></div>
+        <div class="detail-item"><span>Fecha límite</span><strong>{{ formatDate(offer.deadline) }}</strong></div>
+        <div class="detail-item full-width"><span>Descripción</span><strong>{{ offer.description }}</strong></div>
+      </div>
+      }
+    </section>
+  </div>
+}

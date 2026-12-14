@@ -1,0 +1,287 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Observable, forkJoin, of } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import {
+  Application
+} from '../../../../core/models/application.model';
+import {
+  Contract,
+  ContractRequest,
+  UpdatableContractStatus
+} from '../../../../core/models/contract.model';
+import { ContractService } from '../../../../core/services/contract.service';
+import { ApplicationService } from '../../../../core/services/application.service';
+import { EmployerJobOffer } from '../../../../core/models/job-offer.model';
+import { EmployerContextService } from '../../services/employer-context.service';
+
+@Component({
+  selector: 'app-employer-contracts',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  templateUrl: './contracts.html',
+  styleUrl: '../../employer-pages.css'
+})
+export class EmployerContracts implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly contextService = inject(EmployerContextService);
+  private readonly applicationService = inject(ApplicationService);
+  private readonly contractService = inject(ContractService);
+
+  readonly offers = signal<EmployerJobOffer[]>([]);
+  readonly applications = signal<Application[]>([]);
+  readonly contracts = signal<Contract[]>([]);
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly actionError = signal('');
+  readonly success = signal('');
+  readonly selectedApplication = signal<Application | null>(null);
+  readonly busyContractId = signal<number | null>(null);
+
+  readonly acceptedApplications = computed(() =>
+    this.applications().filter(application => application.status === 'ACEPTADA')
+  );
+
+  readonly applicationsWithContract = computed(() => {
+    const contractApplicationIds = new Set(
+      this.contracts().map(contract => contract.applicationId)
+    );
+    return this.acceptedApplications().filter(
+      application => !contractApplicationIds.has(application.id)
+    );
+  });
+
+  readonly form = this.formBuilder.nonNullable.group({
+    startDate: [this.getToday(), [Validators.required]],
+    endDate: [''],
+    salary: ['', [
+      Validators.required,
+      Validators.pattern(/^\d+(\.\d{1,2})?$/),
+      Validators.min(0.01),
+      Validators.max(99999999.99)
+    ]],
+    conditions: ['', [Validators.maxLength(5000)]]
+  });
+
+  ngOnInit(): void {
+    this.loadContracts();
+  }
+
+  loadContracts(): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.contextService.loadContext().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: context => {
+        this.offers.set(context.jobOffers);
+        const requests = context.jobOffers.map(offer =>
+          this.applicationService.getApplicationsByJobOffer(offer.id)
+        );
+
+        forkJoin({
+          applications: this.combineLists(requests),
+          contracts: this.contractService.getMyEmployerContracts()
+        }).pipe(
+          takeUntilDestroyed(this.destroyRef)
+        ).subscribe({
+          next: result => {
+            this.applications.set(result.applications);
+            this.contracts.set(result.contracts);
+            this.loading.set(false);
+          },
+          error: error => {
+            this.error.set(this.getErrorMessage(error));
+            this.loading.set(false);
+          }
+        });
+      },
+      error: error => {
+        this.error.set(this.getErrorMessage(error));
+        this.loading.set(false);
+      }
+    });
+  }
+
+  openCreateForm(application: Application): void {
+    this.actionError.set('');
+    this.selectedApplication.set(application);
+    this.form.reset({
+      startDate: this.getToday(),
+      endDate: '',
+      salary: '',
+      conditions: ''
+    });
+  }
+
+  closeCreateForm(): void {
+    if (!this.saving()) {
+      this.selectedApplication.set(null);
+    }
+  }
+
+  createContract(): void {
+    this.actionError.set('');
+    this.success.set('');
+
+    if (!this.selectedApplication()) {
+      this.actionError.set('Selecciona una postulación aceptada.');
+      return;
+    }
+
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const values = this.form.getRawValue();
+    if (values.endDate && values.endDate < values.startDate) {
+      this.actionError.set('La fecha de término no puede ser anterior a la fecha de inicio.');
+      return;
+    }
+
+    const application = this.selectedApplication();
+    if (!application) {
+      this.actionError.set('Selecciona una postulación aceptada.');
+      return;
+    }
+    const request: ContractRequest = {
+      applicationId: application.id,
+      startDate: values.startDate,
+      salary: Number(values.salary),
+      ...(values.endDate ? { endDate: values.endDate } : {}),
+      ...(values.conditions.trim() ? { conditions: values.conditions.trim() } : {})
+    };
+
+    this.saving.set(true);
+    this.contractService.createContract(request).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: contract => {
+        const ownedOffer = this.offers().some(
+          offer => offer.id === contract.jobOfferId
+        );
+        if (!ownedOffer || contract.applicationId !== application.id) {
+          this.actionError.set(
+            'El servidor devolvió un contrato que no coincide con la postulación seleccionada. No se agregará.'
+          );
+          this.saving.set(false);
+          return;
+        }
+
+        this.contracts.update(items => [contract, ...items]);
+        this.selectedApplication.set(null);
+        this.success.set('El contrato se creó y quedó pendiente de aceptación.');
+        this.saving.set(false);
+      },
+      error: error => {
+        this.actionError.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? 'La postulación debe estar aceptada y no tener otro contrato.'
+            : error instanceof HttpErrorResponse && error.status === 400
+              ? 'Revisa las fechas y el salario ingresados.'
+              : 'No se pudo crear el contrato. Inténtalo nuevamente.'
+        );
+        this.saving.set(false);
+      }
+    });
+  }
+
+  updateStatus(contract: Contract, status: UpdatableContractStatus): void {
+    this.actionError.set('');
+    this.success.set('');
+    this.busyContractId.set(contract.id);
+
+    this.contractService.updateStatus(contract.id, status).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: updated => {
+        this.contracts.update(items =>
+          items.map(item => item.id === updated.id ? updated : item)
+        );
+        this.success.set(`El estado del contrato cambió a ${updated.status}.`);
+        this.busyContractId.set(null);
+      },
+      error: error => {
+        this.actionError.set(
+          error instanceof HttpErrorResponse && error.status === 403
+            ? 'El backend no autoriza esta transición para el empleador.'
+            : error instanceof HttpErrorResponse && error.status === 409
+              ? 'El estado del contrato cambió o esta transición ya no está permitida.'
+              : 'No se pudo actualizar el estado del contrato.'
+        );
+        this.busyContractId.set(null);
+      }
+    });
+  }
+
+  getOfferTitle(offerId: number): string {
+    return this.offers().find(offer => offer.id === offerId)?.title
+      ?? 'Oferta laboral';
+  }
+
+  getInitials(name: string): string {
+    return name.trim().split(/\s+/).slice(0, 2)
+      .map(part => part.charAt(0)).join('').toUpperCase() || 'U';
+  }
+
+  formatDate(date: string | null): string {
+    if (!date) {
+      return 'Sin fecha de término';
+    }
+
+    const value = new Date(`${date.slice(0, 10)}T00:00:00`);
+    return Number.isNaN(value.getTime())
+      ? 'Fecha no disponible'
+      : new Intl.DateTimeFormat('es-PE', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        }).format(value);
+  }
+
+  canCancel(contract: Contract): boolean {
+    return contract.status === 'PENDIENTE';
+  }
+
+  canFinalize(contract: Contract): boolean {
+    return contract.status === 'ACTIVO';
+  }
+
+  private getToday(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+  }
+
+  private combineLists(requests: Observable<Application[]>[]): Observable<Application[]> {
+    return requests.length
+      ? forkJoin(requests).pipe(map(items => items.flat()))
+      : of([]);
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        return 'Tu sesión ha expirado. Inicia sesión nuevamente.';
+      }
+      if (error.status === 403) {
+        return 'No tienes permiso para consultar estos contratos.';
+      }
+      if (error.status === 0) {
+        return 'No se pudo establecer conexión con el servidor.';
+      }
+    }
+
+    return 'No se pudieron cargar los contratos y postulaciones aceptadas.';
+  }
+}

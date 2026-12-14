@@ -1,0 +1,159 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ESPACIO EMPRESARIAL</span>
+      <h1>Panel principal</h1>
+      <p>Gestiona tus ofertas y encuentra el talento que necesitas.</p>
+    </div>
+
+    <div class="page-heading-actions">
+      <span class="date-chip">{{ currentDate }}</span>
+      <button
+        type="button"
+        class="button button-outline"
+        [disabled]="loading()"
+        (click)="loadDashboard()">
+        {{ loading() ? 'Actualizando...' : 'Actualizar' }}
+      </button>
+    </div>
+  </header>
+
+  @if(error()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="button button-outline" (click)="loadDashboard()">
+        Intentar nuevamente
+      </button>
+      <a routerLink="/employer/profile">Revisar perfil</a>
+    </div>
+  }
+
+  <section class="welcome-card">
+    <div class="welcome-content">
+      <span class="welcome-tag">TU CENTRO DE OPERACIONES</span>
+      <h2>¡Hola, {{ employerName() }}!</h2>
+      <p>
+        Revisa tus ofertas, conoce a las personas interesadas y avanza con
+        tus contrataciones desde JOBI.
+      </p>
+      <a routerLink="/employer/job-offers" class="button button-accent">
+        Publicar una oferta
+      </a>
+    </div>
+    <div class="welcome-mark" aria-hidden="true">J</div>
+  </section>
+
+  @if(loading()) {
+    <div class="state-card" role="status">
+      <span class="spinner"></span>
+      <h2>Cargando tu actividad</h2>
+      <p>Estamos consultando tus ofertas, postulaciones y contratos.</p>
+    </div>
+  } @else {
+    <section class="stats-grid" aria-label="Indicadores empresariales">
+      @for(metric of metrics(); track metric.title) {
+        <a class="stat-card" [routerLink]="metric.route">
+          <div [class]="'stat-icon ' + metric.color">
+            @switch(metric.icon) {
+              @case('offers') { <span aria-hidden="true">▤</span> }
+              @case('applications') { <span aria-hidden="true">♙</span> }
+              @case('contracts') { <span aria-hidden="true">▣</span> }
+            }
+          </div>
+          <div class="stat-value">{{ error() ? '—' : metric.value }}</div>
+          <h2>{{ metric.title }}</h2>
+          <p>{{ error() ? 'Información no disponible' : metric.description }}</p>
+        </a>
+      }
+    </section>
+
+    <div class="content-grid">
+      <section class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>Mis ofertas laborales</h2>
+            <p>Publicaciones asociadas a tu perfil.</p>
+          </div>
+          <a routerLink="/employer/job-offers" class="text-link">Ver ofertas</a>
+        </header>
+
+        @if(recentJobOffers().length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Oferta</th>
+                  <th>Ubicación</th>
+                  <th>Salario</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for(offer of recentJobOffers(); track offer.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/employer/job-offers', offer.id]">
+                        <strong>{{ offer.title }}</strong>
+                      </a>
+                      <small>{{ offer.category }}</small>
+                    </td>
+                    <td>{{ offer.location }}</td>
+                    <td>{{ formatSalary(offer.salary) }}</td>
+                    <td><span class="status-badge">{{ offer.status }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-state">
+            <h3>Aún no tienes ofertas publicadas</h3>
+            <p>Publica una oferta para comenzar a recibir postulaciones.</p>
+            <a routerLink="/employer/job-offers" class="button button-primary">
+              Crear oferta
+            </a>
+          </div>
+        }
+      </section>
+
+      <section class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>Postulaciones recientes</h2>
+            <p>Candidatos que respondieron a tus ofertas.</p>
+          </div>
+          <a routerLink="/employer/applications" class="text-link">Ver todas</a>
+        </header>
+
+        @if(recentApplications().length) {
+          <div class="activity-list">
+            @for(application of recentApplications(); track application.id) {
+              <a
+                class="activity-item"
+                [routerLink]="['/employer/applications']"
+                [queryParams]="{ offerId: application.jobOfferId }">
+                <span class="avatar">{{ getInitials(application.workerFirstName) }}</span>
+                <span class="activity-copy">
+                  <strong>{{ application.workerFirstName }} {{ application.workerLastName }}</strong>
+                  <small>{{ application.occupation }} · {{ application.jobTitle }}</small>
+                </span>
+                <span class="status-badge">{{ application.status }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="empty-state compact">
+            <p>Todavía no hay postulaciones para tus ofertas.</p>
+          </div>
+        }
+      </section>
+    </div>
+
+    <section class="quick-links">
+      <a routerLink="/employer/profile">Perfil del empleador</a>
+      <a routerLink="/employer/applications">Gestionar postulaciones</a>
+      <a routerLink="/employer/applications">Buscar postulantes</a>
+      <a routerLink="/employer/contracts">Administrar contratos</a>
+    </section>
+  }
+</section>

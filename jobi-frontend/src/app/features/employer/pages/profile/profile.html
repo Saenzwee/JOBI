@@ -1,0 +1,143 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">TU CUENTA JOBI</span>
+      <h1>Perfil del empleador</h1>
+      <p>Administra los datos disponibles para tu perfil personal o empresarial.</p>
+    </div>
+    <a routerLink="/employer/dashboard" class="button button-outline">Volver al panel</a>
+  </header>
+
+  @if(success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if(loading()) {
+    <div class="state-card" role="status">
+      <span class="spinner"></span>
+      <h2>Cargando perfil</h2>
+    </div>
+  } @else {
+    @if(profile() && !showForm()) {
+      <section class="welcome-card">
+        <div class="welcome-content">
+          <span class="welcome-tag">PERFIL DEL EMPLEADOR</span>
+          <h2>{{ profile()?.companyName || fullName() }}</h2>
+          <p>{{ profile()?.employerType }}</p>
+        </div>
+        <div class="welcome-mark" aria-hidden="true">{{ getInitials() }}</div>
+      </section>
+
+      <section class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>Información registrada</h2>
+            <p>Administra los datos de tu perfil personal o empresarial.</p>
+          </div>
+          <button type="button" class="button button-outline" (click)="startProfileEditing()">
+            Editar perfil
+          </button>
+        </header>
+
+        <div class="detail-grid">
+          <div class="detail-item"><span>Nombre de la cuenta</span><strong>{{ fullName() }}</strong></div>
+          <div class="detail-item"><span>Correo electrónico</span><strong>{{ user()?.email || 'No disponible' }}</strong></div>
+          <div class="detail-item"><span>Tipo de empleador</span><strong>{{ profile()?.employerType }}</strong></div>
+          <div class="detail-item"><span>Nombre comercial o empresa</span><strong>{{ profile()?.companyName || 'No registrado' }}</strong></div>
+          <div class="detail-item"><span>RUC</span><strong>{{ profile()?.ruc || 'No registrado' }}</strong></div>
+          <div class="detail-item"><span>Ubicación</span><strong>{{ profile()?.location || 'No registrada' }}</strong></div>
+          <div class="detail-item"><span>Dirección</span><strong>{{ profile()?.address || 'No registrada' }}</strong></div>
+          <div class="detail-item"><span>Descripción</span><strong>{{ profile()?.description || 'No registrada' }}</strong></div>
+        </div>
+      </section>
+    }
+
+    @if(!profile() && !showForm()) {
+      @if(loadError()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ loadError() }}</span>
+          <button type="button" class="button button-outline" (click)="loadProfile()">Reintentar</button>
+          <button type="button" class="button button-primary" (click)="startProfileCreation()">
+            Intentar crear perfil
+          </button>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <h3>Aún no hay un perfil registrado</h3>
+          <p>Completa los datos de persona natural o empresa para continuar con la gestión de ofertas.</p>
+          <button type="button" class="button button-primary" (click)="startProfileCreation()">
+            Crear perfil
+          </button>
+        </div>
+      }
+    }
+
+    @if(showForm()) {
+      <section class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>{{ profile() ? 'Editar perfil' : 'Completa tu perfil' }}</h2>
+            <p>Registra la información de una persona natural o de una empresa.</p>
+          </div>
+        </header>
+
+        @if(submitError()) {
+          <div class="alert alert-error" role="alert">
+            <span>{{ submitError() }}</span>
+            @if(submitError().includes('Ya existe')) {
+              <button type="button" class="button button-outline" (click)="loadProfile()">Volver a consultar</button>
+            }
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="saveProfile()">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="employerType">Tipo de empleador *</label>
+              <input id="employerType" formControlName="employerType" maxlength="30"
+                placeholder="Persona natural o empresa"
+                [class.invalid]="form.controls.employerType.touched && form.controls.employerType.invalid">
+              <small>Escribe el tipo tal como corresponde a tu cuenta (máximo 30 caracteres).</small>
+              @if(form.controls.employerType.touched && form.controls.employerType.invalid) {
+                <span class="form-error">Ingresa el tipo de empleador.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="companyName">Nombre comercial o empresa</label>
+              <input id="companyName" formControlName="companyName" maxlength="150">
+            </div>
+
+            <div class="form-field">
+              <label for="ruc">RUC</label>
+              <input id="ruc" formControlName="ruc" maxlength="20">
+            </div>
+
+            <div class="form-field">
+              <label for="location">Ubicación</label>
+              <input id="location" formControlName="location" maxlength="100">
+            </div>
+
+            <div class="form-field full-width">
+              <label for="address">Dirección</label>
+              <input id="address" formControlName="address" maxlength="150">
+            </div>
+
+            <div class="form-field full-width">
+              <label for="description">Descripción</label>
+              <textarea id="description" formControlName="description" rows="4"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="button button-outline" (click)="cancelProfileForm()"
+              [disabled]="saving()">Cancelar</button>
+            <button type="submit" class="button button-primary" [disabled]="saving()">
+              {{ saving() ? 'Guardando...' : profile() ? 'Guardar cambios' : 'Crear perfil' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+</section>

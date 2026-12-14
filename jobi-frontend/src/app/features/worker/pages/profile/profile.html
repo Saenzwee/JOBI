@@ -1,0 +1,673 @@
+<section class="profile-page">
+
+  <div class="page-heading">
+    <div>
+      <span class="page-eyebrow">MI ESPACIO PROFESIONAL</span>
+      <h1>Mi perfil profesional</h1>
+      <p>
+        Gestiona tu información y mejora tus oportunidades laborales.
+      </p>
+    </div>
+
+    <a routerLink="/worker/dashboard" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+      Volver al panel
+    </a>
+  </div>
+
+  @if(loading()) {
+
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <h3>Cargando tu perfil</h3>
+      <p>Estamos recuperando tu información profesional.</p>
+    </div>
+
+  } @else if(errorCarga()) {
+
+    <div class="error-state">
+      <div class="state-icon">!</div>
+      <h3>No pudimos cargar tu perfil</h3>
+      <p>{{ errorCarga() }}</p>
+
+      <button type="button" class="btn-primary"
+        (click)="loadProfile()">
+        Intentar nuevamente
+      </button>
+    </div>
+
+  } @else {
+
+    <div class="profile-banner">
+
+      <div class="banner-decoration">
+        <div class="decoration-circle circle-one"></div>
+        <div class="decoration-circle circle-two"></div>
+        <div class="decoration-circle circle-three"></div>
+      </div>
+
+      <div class="profile-identity">
+
+        <div class="profile-avatar">
+          {{ initials() }}
+        </div>
+
+        <div class="identity-information">
+
+          <span class="account-badge">
+            <span class="status-dot"></span>
+            Cuenta de trabajador
+          </span>
+
+          <h2>{{ fullName() }}</h2>
+
+          <p>{{ user()?.email }}</p>
+
+          @if(profile()?.occupation) {
+            <span class="profile-occupation">
+              {{ profile()?.occupation }}
+            </span>
+          } @else {
+            <span class="profile-occupation">
+              Completa tu información profesional
+            </span>
+          }
+
+        </div>
+
+      </div>
+
+      <div class="banner-status">
+
+        <span>ESTADO DEL PERFIL</span>
+
+        <strong>{{ profilePercentage() }}%</strong>
+
+        <div class="banner-progress">
+          <div class="banner-progress-fill"
+            [style.width.%]="profilePercentage()">
+          </div>
+        </div>
+
+        <small>{{ profileStatus() }}</small>
+
+      </div>
+
+    </div>
+
+    @if(success()) {
+
+      <div class="alert alert-success" role="status">
+
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="m8 12 3 3 5-6"/>
+        </svg>
+
+        <span>{{ success() }}</span>
+
+      </div>
+
+    }
+
+    @if(error()) {
+
+      <div class="alert alert-error" role="alert">
+
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 8v4M12 16h.01"/>
+        </svg>
+
+        <span>{{ error() }}</span>
+
+      </div>
+
+    }
+
+    <div class="profile-grid">
+
+      <div class="profile-main">
+
+        <div class="profile-card">
+
+          <div class="card-header">
+
+            <div class="card-heading">
+
+              <div class="card-icon">
+
+                <svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                </svg>
+
+              </div>
+
+              <div>
+                <h3>Información personal</h3>
+                <p>Datos asociados a tu cuenta JOBI.</p>
+              </div>
+
+            </div>
+
+            <span class="account-label">Mi cuenta</span>
+
+          </div>
+
+          <div class="personal-grid">
+
+            <div class="personal-field">
+              <span>Nombre completo</span>
+              <strong>{{ fullName() }}</strong>
+            </div>
+
+            <div class="personal-field">
+              <span>Correo electrónico</span>
+              <strong>{{ user()?.email }}</strong>
+            </div>
+
+            <div class="personal-field">
+              <span>Tipo de cuenta</span>
+              <strong>Trabajador</strong>
+            </div>
+
+            <div class="personal-field">
+              <span>Estado de sesión</span>
+
+              <strong class="active-status">
+                <span class="status-dot"></span>
+                Sesión activa
+              </strong>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="profile-card professional-card">
+
+          <div class="card-header">
+
+            <div class="card-heading">
+
+              <div class="card-icon">
+
+                <svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="7" width="18"
+                    height="14" rx="2"/>
+                  <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  <path d="M3 13h18M10 13v2h4v-2"/>
+                </svg>
+
+              </div>
+
+              <div>
+                <h3>Información profesional</h3>
+                <p>Describe tu experiencia, habilidades y disponibilidad.</p>
+              </div>
+
+            </div>
+
+            @if(hasProfile() && !editing()) {
+
+              <button type="button" class="btn-edit"
+                (click)="enableEditing()">
+
+                <svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/>
+                </svg>
+
+                Editar perfil
+
+              </button>
+
+            }
+
+          </div>
+
+          @if(!hasProfile()) {
+
+            <div class="information-message">
+              <strong>¡Construye tu perfil profesional!</strong>
+              <p>
+                Registra tu información para que los empleadores
+                puedan revisar tus habilidades y experiencia al recibir postulaciones.
+              </p>
+            </div>
+
+          }
+
+          <form [formGroup]="form"
+            (ngSubmit)="saveProfile()"
+            class="professional-form">
+
+            <div class="form-group">
+
+              <label for="occupation">
+                Ocupación o profesión
+                <span class="required">*</span>
+              </label>
+
+              <input
+                id="occupation"
+                type="text"
+                formControlName="occupation"
+                placeholder="Ej. Desarrollador de software"
+                maxlength="100"
+                [class.invalid]="isFieldInvalid('occupation')">
+
+              @if(isFieldInvalid('occupation')) {
+                <small class="field-error">
+                  Ingresa una ocupación válida.
+                </small>
+              }
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="description">
+                Descripción profesional
+              </label>
+
+              <textarea
+                id="description"
+                formControlName="description"
+                rows="5"
+                maxlength="2000"
+                placeholder="Describe quién eres, tus intereses profesionales y tus objetivos laborales."
+                [class.invalid]="isFieldInvalid('description')">
+              </textarea>
+
+              <div class="field-footer">
+
+                <small>
+                  Presenta tu trayectoria profesional.
+                </small>
+
+                <span>
+                  {{ form.controls.description.value.length }}/2000
+                </span>
+
+              </div>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="skills">
+                Habilidades y competencias
+              </label>
+
+              <textarea
+                id="skills"
+                formControlName="skills"
+                rows="4"
+                maxlength="1000"
+                placeholder="Ej. Java, Angular, MySQL, comunicación, trabajo en equipo"
+                [class.invalid]="isFieldInvalid('skills')">
+              </textarea>
+
+              <div class="field-footer">
+
+                <small>
+                  Separa tus habilidades mediante comas.
+                </small>
+
+                <span>
+                  {{ form.controls.skills.value.length }}/1000
+                </span>
+
+              </div>
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="experience">
+                Experiencia profesional
+              </label>
+
+              <textarea
+                id="experience"
+                formControlName="experience"
+                rows="5"
+                maxlength="2000"
+                placeholder="Describe tus empleos, proyectos profesionales y logros."
+                [class.invalid]="isFieldInvalid('experience')">
+              </textarea>
+
+              <div class="field-footer">
+
+                <small>
+                  Esta información se considera para empleos formales.
+                </small>
+
+                <span>
+                  {{ form.controls.experience.value.length }}/2000
+                </span>
+
+              </div>
+
+            </div>
+
+            <div class="form-group">
+              <label for="practicalExperience">
+                Experiencia práctica
+              </label>
+
+              <textarea
+                id="practicalExperience"
+                formControlName="practicalExperience"
+                rows="5"
+                maxlength="2000"
+                placeholder="Describe trabajos por cuenta propia, servicios, proyectos personales o experiencia práctica."
+                [class.invalid]="isFieldInvalid('practicalExperience')">
+              </textarea>
+
+              <div class="field-footer">
+                <small>Esta información se considera para empleos informales.</small>
+                <span>{{ form.controls.practicalExperience.value.length }}/2000</span>
+              </div>
+
+            </div>
+
+            <div class="form-row">
+
+              <div class="form-group">
+
+                <label for="location">
+                  Ubicación
+                </label>
+
+                <input
+                  id="location"
+                  type="text"
+                  formControlName="location"
+                  maxlength="100"
+                  placeholder="Ej. Abancay"
+                  [class.invalid]="isFieldInvalid('location')">
+
+              </div>
+
+              <div class="form-group">
+
+                <label for="availability">
+                  Disponibilidad laboral
+                </label>
+
+                <select
+                  id="availability"
+                  formControlName="availability"
+                  [class.invalid]="isFieldInvalid('availability')">
+
+                  <option value="">
+                    Selecciona tu disponibilidad
+                  </option>
+
+                  @for (opcion of availabilityOptions;
+                    track opcion.value) {
+
+                    <option [value]="opcion.value">
+                      {{ opcion.label }}
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+            </div>
+
+            @if(editing()) {
+
+              <div class="form-actions">
+
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  [disabled]="saving()"
+                  (click)="cancelEditing()">
+
+                  {{ hasProfile() ? 'Cancelar' : 'Limpiar form' }}
+
+                </button>
+
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  [disabled]="saving()">
+
+                  @if(saving()) {
+
+                    <span class="button-spinner"></span>
+                    Guardando...
+
+                  } @else {
+
+                    <svg viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2z"/>
+                      <path d="M7 3v6h10V3M7 21v-8h10v8"/>
+                    </svg>
+
+                    {{ hasProfile() ? 'Guardar cambios' : 'Crear perfil profesional' }}
+
+                  }
+
+                </button>
+
+              </div>
+
+            }
+
+          </form>
+
+          @if(profile(); as datos) {
+
+            <div class="last-update">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+
+              Última actualización:
+
+              {{ datos.updatedAt | date:'dd/MM/yyyy HH:mm' }}
+
+            </div>
+
+          }
+
+        </div>
+
+      </div>
+
+      <aside class="profile-sidebar">
+
+        <div class="profile-card completion-card">
+
+          <h3>Estado de mi perfil</h3>
+
+          <p>
+            Completa tu información profesional.
+          </p>
+
+          <div class="completion-circle">
+
+            <svg viewBox="0 0 120 120">
+
+              <circle
+                class="progress-track"
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                stroke-width="9">
+              </circle>
+
+              <circle
+                class="progress-value"
+                cx="60"
+                cy="60"
+                r="50"
+                fill="none"
+                stroke-width="9"
+                stroke-linecap="round"
+                stroke-dasharray="314.159"
+                [attr.stroke-dashoffset]="314.159 * (1 - profilePercentage() / 100)"
+                transform="rotate(-90 60 60)">
+              </circle>
+
+            </svg>
+
+            <div class="completion-number">
+              <strong>{{ profilePercentage() }}%</strong>
+              <span>Completado</span>
+            </div>
+
+          </div>
+
+          <span class="completion-status">
+            {{ profileStatus() }}
+          </span>
+
+          <div class="completion-checklist">
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.occupation?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.occupation?.trim() ? '✓' : '○' }}
+              </span>
+
+              Ocupación
+
+            </div>
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.description?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.description?.trim() ? '✓' : '○' }}
+              </span>
+
+              Descripción profesional
+
+            </div>
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.skills?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.skills?.trim() ? '✓' : '○' }}
+              </span>
+
+              Habilidades
+
+            </div>
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.experience?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.experience?.trim() ? '✓' : '○' }}
+              </span>
+
+              Experiencia laboral
+
+            </div>
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.location?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.location?.trim() ? '✓' : '○' }}
+              </span>
+
+              Ubicación
+
+            </div>
+
+            <div class="checklist-item"
+              [class.completed]="!!profile()?.availability?.trim()">
+
+              <span class="check-icon">
+                {{ profile()?.availability?.trim() ? '✓' : '○' }}
+              </span>
+
+              Disponibilidad
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="profile-card skills-card">
+
+          <div class="sidebar-card-heading">
+
+            <h3>Mis habilidades</h3>
+
+            <span class="skills-count">
+              {{ skillsList().length }}
+            </span>
+
+          </div>
+
+          <p>Tus principales competencias profesionales.</p>
+
+          @if(skillsList().length > 0) {
+
+            <div class="skills-list">
+
+              @for(habilidad of skillsList();
+                track habilidad) {
+
+                <span class="skill-tag">
+                  {{ habilidad }}
+                </span>
+
+              }
+
+            </div>
+
+          } @else {
+
+            <div class="skills-empty">
+              Todavía no has registrado habilidades.
+            </div>
+
+          }
+
+        </div>
+
+        <div class="profile-card">
+          <h3>Explora ofertas laborales</h3>
+          <p>Busca oportunidades y utiliza filtros por ubicación, categoría y tipo de empleo.</p>
+          <a routerLink="/worker/job-search" class="btn-primary">
+            Buscar ofertas
+          </a>
+        </div>
+
+      </aside>
+
+    </div>
+
+  }
+
+</section>

@@ -1,0 +1,155 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ADMINISTRACIÓN</span>
+      <h1>Contratos</h1>
+      <p>Consulta condiciones y fechas; las transiciones respetan las reglas del backend.</p>
+    </div>
+    <button type="button" class="button button-outline" (click)="loadContracts()"
+      [disabled]="loading()">Actualizar</button>
+  </header>
+
+  @if(success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+  @if(error()) {
+    <div class="alert alert-error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="page-card">
+    <div class="card-heading">
+      <div>
+        <h2>Contratos registrados</h2>
+        <p>Busca por trabajador, empleador u oferta y filtra por estado.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" aria-label="Buscar contrato"
+        placeholder="Buscar por trabajador, empleador o puesto"
+        [value]="searchText()" (input)="setSearchText($any($event.target).value)">
+      <select aria-label="Filtrar por estado" [value]="statusFilter()"
+        (change)="setStatusFilter($any($event.target).value)">
+        <option value="TODOS">Todos los estados</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="ACTIVO">Activo</option>
+        <option value="FINALIZADO">Finalizado</option>
+        <option value="CANCELADO">Cancelado</option>
+      </select>
+    </div>
+
+    @if(loading()) {
+      <div class="empty-state compact"><div class="spinner"></div><p>Cargando contratos...</p></div>
+    } @else if(filteredContracts().length === 0) {
+      <div class="empty-state compact">
+        <h3>No hay contratos para mostrar</h3>
+        <p>Prueba con otros términos o filtros.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Trabajador</th>
+              <th>Empleador</th>
+              <th>Oferta</th>
+              <th>Estado</th>
+              <th>Inicio</th>
+              <th>Término</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(contract of filteredContracts(); track contract.id) {
+              <tr>
+                <td><strong>{{ contract.workerFirstName }} {{ contract.workerLastName }}</strong></td>
+                <td>{{ contract.companyName }}</td>
+                <td>{{ contract.jobTitle }}</td>
+                <td><span class="status-badge" [class]="'status-badge status-' + contract.status.toLowerCase()">{{ formatStatus(contract.status) }}</span></td>
+                <td>{{ formatDate(contract.startDate) }}</td>
+                <td>{{ formatDate(contract.endDate) }}</td>
+                <td>
+                  <div class="admin-table-actions">
+                    <button type="button" class="button button-outline"
+                      (click)="viewContract(contract)">Consultar</button>
+                    @for(status of getAdminTransitions(contract.status); track status) {
+                      <button type="button"
+                        [class]="status === 'CANCELADO' ? 'button button-danger' : 'button button-primary'"
+                        [disabled]="busyContractId() !== null"
+                        (click)="requestTransition(contract, status)">
+                        {{ getTransitionLabel(status) }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if(selectedContract(); as contract) {
+  <div class="modal-backdrop" (click)="selectedContract.set(null)">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-contract-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-contract-title">Detalle del contrato</h2>
+          <p>{{ contract.jobTitle }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="selectedContract.set(null)">×</button>
+      </header>
+      @if(loadingContractDetail()) {
+        <div class="empty-state compact"><div class="spinner"></div><p>Cargando detalle...</p></div>
+      }
+      @if(detailError()) {
+        <div class="alert alert-error" role="alert">{{ detailError() }}</div>
+      }
+      @if(!loadingContractDetail() && !detailError()) {
+      <div class="detail-grid">
+        <div class="detail-item"><span>Trabajador</span><strong>{{ contract.workerFirstName }} {{ contract.workerLastName }}</strong></div>
+        <div class="detail-item"><span>Empleador</span><strong>{{ contract.companyName }}</strong></div>
+        <div class="detail-item"><span>Estado</span><strong>{{ formatStatus(contract.status) }}</strong></div>
+        <div class="detail-item"><span>Remuneración</span><strong>{{ formatSalary(contract.salary) }}</strong></div>
+        <div class="detail-item"><span>Fecha de inicio</span><strong>{{ formatDate(contract.startDate) }}</strong></div>
+        <div class="detail-item"><span>Fecha de término</span><strong>{{ formatDate(contract.endDate) }}</strong></div>
+        <div class="detail-item"><span>Registro</span><strong>{{ formatDate(contract.createdAt) }}</strong></div>
+        <div class="detail-item full-width"><span>Condiciones</span><strong>{{ contract.conditions || 'Sin condiciones adicionales' }}</strong></div>
+      </div>
+      }
+    </section>
+  </div>
+}
+
+@if(pendingTransition(); as transition) {
+  <div class="modal-backdrop" (click)="cancelTransition()">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="contract-transition-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="contract-transition-title">Confirmar cambio de estado</h2>
+          <p>{{ transition.contract.jobTitle }} · {{ transition.contract.companyName }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          [disabled]="busyContractId() !== null" (click)="cancelTransition()">×</button>
+      </header>
+      <p>
+        ¿Confirmas {{ transition.status === 'CANCELADO' ? 'cancelar' : 'finalizar' }} este contrato?
+        Esta acción actualizará su estado conforme a las reglas vigentes.
+      </p>
+      <div class="admin-modal-actions">
+        <button type="button" class="button button-outline"
+          [disabled]="busyContractId() !== null" (click)="cancelTransition()">Volver</button>
+        <button type="button"
+          [class]="transition.status === 'CANCELADO' ? 'button button-danger' : 'button button-primary'"
+          [disabled]="busyContractId() !== null" (click)="confirmTransition()">
+          {{ busyContractId() === transition.contract.id ? 'Guardando...' : 'Confirmar' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

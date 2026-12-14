@@ -1,0 +1,384 @@
+
+<div
+  class="workspace"
+  [class.sidebar-collapsed]="sidebarCollapsed()"
+  [class.mobile-menu-open]="mobileMenuOpen()">
+
+  <!-- FONDO DEL MENÚ MÓVIL -->
+
+  @if(mobileMenuOpen()) {
+    <div
+      class="mobile-overlay"
+      (click)="closeMobileMenu()">
+    </div>
+  }
+
+  <!-- SIDEBAR -->
+
+  <aside class="sidebar">
+
+    <div class="sidebar-header">
+
+      <a routerLink="/" class="brand">
+        <span class="brand-icon">J</span>
+        <span class="brand-text">JOBI<span>.</span></span>
+      </a>
+
+      <button
+        type="button"
+        class="sidebar-toggle"
+        (click)="toggleSidebar()"
+        [attr.aria-expanded]="!sidebarCollapsed()"
+        aria-label="Alternar menú lateral">
+
+        <svg viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <path d="M9 4v16"/>
+        </svg>
+
+      </button>
+
+    </div>
+
+    <!-- IDENTIFICACIÓN EMPRESARIAL -->
+
+    <div class="workspace-label">
+
+      <span class="workspace-indicator"></span>
+
+      <div class="workspace-info">
+        <strong>Espacio empresarial</strong>
+        <small>Empleador</small>
+      </div>
+
+    </div>
+
+    <!-- MENÚ PRINCIPAL -->
+
+    <nav class="sidebar-nav" aria-label="Menú del empleador">
+
+      <span class="nav-section-title">
+        MENÚ PRINCIPAL
+      </span>
+
+      @for(item of menuItems; track item.route) {
+
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          [attr.aria-label]="item.name"
+          [attr.title]="sidebarCollapsed() ? item.name : null"
+          (click)="closeMobileMenu()">
+
+          <span class="nav-icon">
+
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              @switch(item.icon) {
+
+                @case('dashboard') {
+                  <rect x="3" y="3" width="7" height="7" rx="1"/>
+                  <rect x="14" y="3" width="7" height="7" rx="1"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1"/>
+                  <rect x="14" y="14" width="7" height="7" rx="1"/>
+                }
+
+                @case('company') {
+                  <rect x="3" y="7" width="18" height="14" rx="2"/>
+                  <path d="M8 7V4h8v3M3 12h18M10 12v3h4v-3"/>
+                }
+
+                @case('jobOffers') {
+                  <rect x="3" y="7" width="18" height="14" rx="2"/>
+                  <path d="M8 7V4h8v3M3 12h18M10 12v3h4v-3"/>
+                }
+
+                @case('applications') {
+                  <rect x="5" y="3" width="14" height="18" rx="2"/>
+                  <path d="M9 8h6M9 12h6M9 16h4"/>
+                }
+
+                @case('contracts') {
+                  <rect x="4" y="3" width="16" height="18" rx="2"/>
+                  <path d="M8 8h8M8 12h8M8 16h5"/>
+                }
+
+              }
+
+            </svg>
+
+          </span>
+
+          <span class="nav-label">
+            {{ item.name }}
+          </span>
+
+        </a>
+
+      }
+
+    </nav>
+
+    <!-- PARTE INFERIOR -->
+
+    <div class="sidebar-bottom">
+
+      <div class="sidebar-divider"></div>
+
+      <a routerLink="/" class="nav-item"
+        aria-label="Volver al inicio">
+
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+            <path d="m12 19-7-7 7-7M5 12h15"/>
+          </svg>
+        </span>
+
+        <span class="nav-label">
+          Volver al inicio
+        </span>
+
+      </a>
+
+      <button
+        type="button"
+        class="nav-item logout-button"
+        (click)="requestLogout()"
+        aria-label="Cerrar sesión">
+
+        <span class="nav-icon">
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+            <path d="M10 17l5-5-5-5M15 12H3"/>
+            <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>
+          </svg>
+        </span>
+
+        <span class="nav-label">
+          Cerrar sesión
+        </span>
+
+      </button>
+
+      <div class="sidebar-footer">
+        <span>JOBI © 2026</span>
+        <small>Abancay, Apurímac</small>
+      </div>
+
+    </div>
+
+  </aside>
+
+  <!-- ÁREA PRINCIPAL -->
+
+  <div class="main-wrapper">
+
+    <!-- TOPBAR -->
+
+    <header class="topbar">
+
+      <div class="topbar-left">
+
+        <button
+          type="button"
+          class="mobile-menu-button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-label="Abrir menú de navegación">
+
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+
+        </button>
+
+        <div class="breadcrumb">
+          <span>JOBI</span>
+          <span class="breadcrumb-separator">/</span>
+          <strong>Mi espacio empresarial</strong>
+        </div>
+
+      </div>
+
+      <!-- ACCIONES -->
+
+      <div class="topbar-actions">
+
+        <button
+          type="button"
+          class="notification-button"
+          aria-label="Notificaciones"
+          title="Notificaciones próximamente"
+          disabled>
+
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+          </svg>
+
+        </button>
+
+        <div class="topbar-divider"></div>
+
+        <!-- USUARIO -->
+
+        <div class="user-menu-container">
+
+          <button
+            type="button"
+            class="user-menu-button"
+            (click)="toggleUserMenu()"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-label="Menú de mi cuenta">
+
+            <div class="user-avatar">
+              {{ initials() }}
+            </div>
+
+            <div class="user-information">
+              <strong>{{ fullName() }}</strong>
+              <small>Empleador</small>
+            </div>
+
+            <svg
+              class="chevron-icon"
+              [class.rotated]="userMenuOpen()"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+
+          </button>
+
+          <!-- DESPLEGABLE -->
+
+          @if(userMenuOpen()) {
+
+            <div class="user-dropdown">
+
+              <div class="dropdown-header">
+                <strong>Mi cuenta empresarial</strong>
+                <span>{{ user()?.email }}</span>
+              </div>
+
+              <div class="dropdown-divider"></div>
+
+              <button
+                type="button"
+                class="dropdown-item"
+                (click)="goToMyProfile()">
+
+                <svg viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7">
+                  <rect x="3" y="7" width="18" height="14" rx="2"/>
+                  <path d="M8 7V4h8v3"/>
+                </svg>
+
+                Perfil empresarial
+
+              </button>
+
+              <button
+                type="button"
+                class="dropdown-item"
+                (click)="goHome()">
+
+                <svg viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7">
+                  <path d="m3 10 9-7 9 7v11H3Z"/>
+                  <path d="M9 21v-8h6v8"/>
+                </svg>
+
+                Página principal
+
+              </button>
+
+              <div class="dropdown-divider"></div>
+
+              <button
+                type="button"
+                class="dropdown-item logout-item"
+                (click)="requestLogout()">
+
+                <svg viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7">
+                  <path d="M10 17l5-5-5-5M15 12H3"/>
+                  <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>
+                </svg>
+
+                Cerrar sesión
+
+              </button>
+
+            </div>
+
+          }
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- CONTENIDO DINÁMICO -->
+
+    <main class="workspace-content">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer class="workspace-footer">
+
+      <span>
+        © 2026 JOBI. Todos los derechos reservados.
+      </span>
+
+      <span>
+        Conectamos talento con oportunidades.
+      </span>
+
+    </footer>
+
+  </div>
+
+</div>
+
+<app-logout-confirmation
+  [isOpen]="logoutConfirmationOpen()"
+  (confirmed)="logout()"
+  (cancelled)="cancelLogout()">
+</app-logout-confirmation>

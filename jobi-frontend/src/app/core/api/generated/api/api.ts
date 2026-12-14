@@ -1,0 +1,15 @@
+export * from './applicationsAndCVDocuments.service';
+import { ApplicationsAndCVDocumentsApiService } from './applicationsAndCVDocuments.service';
+export * from './authentication.service';
+import { AuthenticationApiService } from './authentication.service';
+export * from './contracts.service';
+import { ContractsApiService } from './contracts.service';
+export * from './employerProfiles.service';
+import { EmployerProfilesApiService } from './employerProfiles.service';
+export * from './jobOffers.service';
+import { JobOffersApiService } from './jobOffers.service';
+export * from './users.service';
+import { UsersApiService } from './users.service';
+export * from './workerProfiles.service';
+import { WorkerProfilesApiService } from './workerProfiles.service';
+export const APIS = [ApplicationsAndCVDocumentsApiService, AuthenticationApiService, ContractsApiService, EmployerProfilesApiService, JobOffersApiService, UsersApiService, WorkerProfilesApiService];

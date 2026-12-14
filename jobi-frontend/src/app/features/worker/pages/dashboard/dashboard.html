@@ -1,0 +1,1166 @@
+<div class="dashboard">
+
+  <div class="dashboard-heading">
+
+    <div>
+      <h1>Panel principal</h1>
+      <p>Gestiona tu actividad y oportunidades laborales.</p>
+    </div>
+
+    <div class="dashboard-heading-actions">
+
+      <div class="current-date">
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7">
+
+          <rect x="3" y="5" width="18" height="16" rx="2"/>
+          <path d="M16 3v4M8 3v4M3 10h18"/>
+
+        </svg>
+
+        <span>{{ currentDate }}</span>
+
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="refreshing()"
+        (click)="refreshDashboard()">
+
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          [class.refreshing]="refreshing()">
+
+          <path d="M20 11a8 8 0 1 0-2 6"/>
+          <path d="M20 4v7h-7"/>
+
+        </svg>
+
+        {{ refreshing() ? 'Actualizando...' : 'Actualizar' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <section class="welcome-card">
+
+    <div class="welcome-content">
+
+      <span class="welcome-tag">
+        TU ESPACIO PROFESIONAL
+      </span>
+
+      <h2>
+        ¡Hola, {{ userName() }}!
+      </h2>
+
+      <p>
+        Cada día es una nueva oportunidad para crecer.
+        Encuentra el empleo ideal y construye tu futuro
+        profesional con JOBI.
+      </p>
+
+      <a
+        routerLink="/worker/job-search"
+        class="welcome-button">
+
+        Explorar empleos
+
+        <span>→</span>
+
+      </a>
+
+    </div>
+
+    <div class="welcome-visual" aria-hidden="true">
+
+      <div class="welcome-orbit orbit-one"></div>
+      <div class="welcome-orbit orbit-two"></div>
+      <div class="welcome-orbit orbit-three"></div>
+
+      <div class="welcome-node node-one"></div>
+      <div class="welcome-node node-two"></div>
+      <div class="welcome-node node-three"></div>
+
+      <div class="welcome-logo">J</div>
+
+    </div>
+
+  </section>
+
+  <section class="stats-grid">
+
+    @for(metric of metrics(); track metric.title) {
+
+      <a
+        class="stat-card"
+        [routerLink]="metric.route">
+
+        <div class="stat-header">
+
+          <div
+            class="stat-icon"
+            [class]="'stat-icon ' + metric.color">
+
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round">
+
+              @switch(metric.icon) {
+
+                @case('jobOffers') {
+
+                  <rect x="3" y="7" width="18" height="14" rx="2"/>
+                  <path d="M8 7V4h8v3M3 13h18"/>
+
+                }
+
+                @case('applications') {
+
+                  <rect x="5" y="3" width="14" height="18" rx="2"/>
+                  <path d="M9 8h6M9 12h6M9 16h4"/>
+
+                }
+
+                @case('contracts') {
+
+                  <path d="M6 3h9l4 4v14H6Z"/>
+                  <path d="M14 3v5h5M9 14l2 2 5-5"/>
+
+                }
+
+              }
+
+            </svg>
+
+          </div>
+
+          <span class="stat-arrow">↗</span>
+
+        </div>
+
+        <div class="stat-value">
+          {{ metric.value }}
+        </div>
+
+        <h3>{{ metric.title }}</h3>
+
+        <p>{{ metric.description }}</p>
+
+      </a>
+
+    }
+
+  </section>
+
+  <div class="dashboard-grid">
+
+    <div class="dashboard-main">
+
+      <section class="panel applications-panel">
+
+        <div class="panel-header">
+
+          <div>
+
+            <h2>Actividad de postulaciones</h2>
+
+            <p>Consulta el estado de tus solicitudes laborales.</p>
+
+          </div>
+
+          <a
+            routerLink="/worker/applications"
+            class="panel-link">
+
+            Ver historial →
+
+          </a>
+
+        </div>
+
+        @if(loadingApplications()) {
+
+          <div class="loading-state">
+
+            <div class="spinner"></div>
+
+            <p>Cargando tus postulaciones...</p>
+
+          </div>
+
+        } @else if(applicationsError()) {
+
+          <div class="error-state">
+
+            <span class="state-icon">!</span>
+
+            <h3>No pudimos cargar tus postulaciones</h3>
+
+            <p>{{ applicationsError() }}</p>
+
+            <button
+              type="button"
+              class="retry-button"
+              (click)="loadApplications()">
+
+              Intentar nuevamente
+
+            </button>
+
+          </div>
+
+        } @else if(profileRequiredForApplications()) {
+
+          <div class="empty-state">
+
+            <span class="state-icon">!</span>
+
+            <h3>Necesitas un perfil profesional</h3>
+
+            <p>
+              Completa tu perfil para comenzar a postular
+              a las oportunidades laborales.
+            </p>
+
+            <a
+              class="retry-button"
+              routerLink="/worker/profile">
+
+              Completar mi perfil →
+
+            </a>
+
+          </div>
+
+        } @else {
+
+          <div class="applications-summary">
+
+            <div class="applications-total">
+
+              <span>TOTAL DE POSTULACIONES</span>
+
+              <strong>{{ totalApplications() }}</strong>
+
+              <small>Solicitudes laborales registradas</small>
+
+            </div>
+
+            <div class="applications-chart">
+
+              @for (
+                status of applicationStatusSummary();
+                track status.name
+              ) {
+
+                <div class="application-chart-item">
+
+                  <div class="application-chart-header">
+
+                    <div class="application-chart-label">
+
+                      <span
+                        class="chart-dot"
+                        [attr.data-status]="status.color">
+                      </span>
+
+                      <span>{{ status.name }}</span>
+
+                    </div>
+
+                    <strong>{{ status.count }}</strong>
+
+                  </div>
+
+                  <div
+                    class="application-progress"
+                    role="progressbar"
+                    [attr.aria-label]="status.name"
+                    [attr.aria-valuenow]="status.percentage"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+
+                    <div
+                      class="application-progress-fill"
+                      [attr.data-status]="status.color"
+                      [style.width.%]="status.percentage">
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              }
+
+            </div>
+
+          </div>
+
+          <div class="applications-divider"></div>
+
+          <div class="recent-applications-heading">
+
+            <h3>Postulaciones recientes</h3>
+
+            <span>Últimas solicitudes</span>
+
+          </div>
+
+          @if(recentApplications().length === 0) {
+
+            <div class="compact-empty-state">
+
+              <p>Todavía no has realizado postulaciones.</p>
+
+              <a
+                routerLink="/worker/job-search"
+                class="panel-link">
+
+                Explorar oportunidades →
+
+              </a>
+
+            </div>
+
+          } @else {
+
+            <div class="recent-applications">
+
+              @for (
+                application of recentApplications();
+                track application.id
+              ) {
+
+                <article class="recent-application-item">
+
+                  <div class="application-company-avatar">
+
+                    {{ getCompanyInitials(
+                      application.companyName
+                    ) }}
+
+                  </div>
+
+                  <div class="application-information">
+
+                    <h4>
+
+                      <a
+                        [routerLink]="[
+                          '/job-offers',
+                          application.jobOfferId
+                        ]">
+
+                        {{ application.jobTitle }}
+
+                      </a>
+
+                    </h4>
+
+                    <p>{{ application.companyName }}</p>
+
+                    <small>
+
+                      {{ formatDate(
+                        application.applicationDate
+                      ) }}
+
+                    </small>
+
+                  </div>
+
+                  <span
+                    class="application-badge"
+                    [attr.data-status]="application.status">
+
+                    {{ formatStatus(application.status) }}
+
+                  </span>
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        }
+
+      </section>
+
+      <section class="panel employment-panel">
+
+        <div class="panel-header">
+
+          <div>
+
+            <h2>Mi situación laboral</h2>
+
+            <p>Consulta el resumen de tus contratos laborales.</p>
+
+          </div>
+
+          <a
+            routerLink="/worker/contracts"
+            class="panel-link">
+
+            Ver contratos →
+
+          </a>
+
+        </div>
+
+        @if(loadingContracts()) {
+
+          <div class="loading-state">
+
+            <div class="spinner"></div>
+
+            <p>Cargando información laboral...</p>
+
+          </div>
+
+        } @else if(contractsError()) {
+
+          <div class="error-state">
+
+            <span class="state-icon">!</span>
+
+            <h3>No pudimos cargar tus contratos</h3>
+
+            <p>{{ contractsError() }}</p>
+
+            <button
+              type="button"
+              class="retry-button"
+              (click)="loadContracts()">
+
+              Intentar nuevamente
+
+            </button>
+
+          </div>
+
+        } @else {
+
+          <div class="employment-total">
+
+            <div class="employment-total-icon">
+
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round">
+
+                <path d="M6 3h9l4 4v14H6Z"/>
+                <path d="M14 3v5h5M9 14l2 2 5-5"/>
+
+              </svg>
+
+            </div>
+
+            <div class="employment-total-info">
+
+              <span>HISTORIAL LABORAL</span>
+
+              <strong>{{ totalContracts() }}</strong>
+
+              <small>Contratos registrados</small>
+
+            </div>
+
+          </div>
+
+          <div class="employment-stats">
+
+            @for (
+              status of contractStatusSummary();
+              track status.name
+            ) {
+
+              <div
+                class="employment-stat"
+                [attr.data-status]="status.color">
+
+                <div class="employment-stat-label">
+
+                  <span class="employment-dot"></span>
+
+                  {{ status.name }}
+
+                </div>
+
+                <strong>{{ status.count }}</strong>
+
+              </div>
+
+            }
+
+          </div>
+
+          <div class="applications-divider"></div>
+
+          <div class="recent-applications-heading">
+
+            <h3>Contrato más reciente</h3>
+
+            <span>Actividad laboral</span>
+
+          </div>
+
+          @if(latestContract(); as contract) {
+
+            <article class="employment-contract">
+
+              <div class="employment-contract-header">
+
+                <div class="application-company-avatar">
+
+                  {{ getCompanyInitials(
+                    contract.companyName
+                  ) }}
+
+                </div>
+
+                <div class="employment-company">
+
+                  <h4>{{ contract.jobTitle }}</h4>
+
+                  <p>{{ contract.companyName }}</p>
+
+                  <small>
+                    Contrato #{{ formatContractId(contract.id) }}
+                  </small>
+
+                </div>
+
+                <span
+                  class="employment-badge"
+                  [attr.data-status]="contract.status">
+
+                  {{ formatStatus(contract.status) }}
+
+                </span>
+
+              </div>
+
+              <div class="employment-contract-data">
+
+                <div class="employment-salary">
+
+                  <span>Remuneración acordada</span>
+
+                  <strong>
+
+                    {{ formatSalary(contract.salary) }}
+
+                  </strong>
+
+                </div>
+
+                <div class="employment-date">
+
+                  <span>Fecha de inicio</span>
+
+                  <strong>
+
+                    {{ formatContractDate(
+                      contract.startDate
+                    ) }}
+
+                  </strong>
+
+                </div>
+
+                <div class="employment-date">
+
+                  <span>Fecha de finalización</span>
+
+                  <strong>
+
+                    {{ formatContractDate(
+                      contract.endDate
+                    ) }}
+
+                  </strong>
+
+                </div>
+
+              </div>
+
+              @if(contract.status === 'PENDIENTE') {
+
+                <div class="employment-notice">
+
+                  <span>!</span>
+
+                  Tienes un contrato pendiente de aceptación.
+                  Revisa las condiciones laborales.
+
+                </div>
+
+              }
+
+              <a
+                routerLink="/worker/contracts"
+                class="employment-button">
+
+                {{ contract.status === 'PENDIENTE'
+                  ? 'Revisar contrato'
+                  : 'Ver mis contratos' }}
+
+                <span>→</span>
+
+              </a>
+
+            </article>
+
+          } @else {
+
+            <div class="compact-empty-state">
+
+              <p>
+                Todavía no tienes contratos laborales registrados.
+                Tus futuros acuerdos aparecerán aquí.
+              </p>
+
+              <a
+                routerLink="/worker/applications"
+                class="panel-link">
+
+                Consultar mis postulaciones →
+
+              </a>
+
+            </div>
+
+          }
+
+        }
+
+      </section>
+
+      <section class="panel recent-jobs">
+
+        <div class="panel-header">
+
+          <div>
+
+            <h2>Últimas oportunidades</h2>
+
+            <p>Descubre las ofertas laborales más recientes.</p>
+
+          </div>
+
+          <a
+            routerLink="/worker/job-search"
+            class="panel-link">
+
+            Ver todas →
+
+          </a>
+
+        </div>
+
+        @if(loading()) {
+
+          <div class="loading-state">
+
+            <div class="spinner"></div>
+
+            <p>Cargando oportunidades laborales...</p>
+
+          </div>
+
+        } @else if(error()) {
+
+          <div class="error-state">
+
+            <span class="state-icon">!</span>
+
+            <h3>No pudimos cargar las ofertas</h3>
+
+            <p>{{ error() }}</p>
+
+            <button
+              type="button"
+              class="retry-button"
+              (click)="loadJobOffers()">
+
+              Intentar nuevamente
+
+            </button>
+
+          </div>
+
+        } @else if(recentJobOffers().length === 0) {
+
+          <div class="empty-state">
+
+            <span class="state-icon">⌕</span>
+
+            <h3>No hay ofertas disponibles</h3>
+
+            <p>
+              Las nuevas oportunidades laborales
+              aparecerán en esta sección.
+            </p>
+
+          </div>
+
+        } @else {
+
+          <div class="job-list">
+
+            @for(jobOffer of recentJobOffers(); track jobOffer.id) {
+
+              <article class="job-card">
+
+                <div class="company-avatar">
+
+                  {{ getCompanyInitials(
+                    jobOffer.companyName
+                  ) }}
+
+                </div>
+
+                <div class="job-information">
+
+                  <span class="job-category">
+
+                    {{ jobOffer.category }}
+
+                  </span>
+
+                  <h3>
+
+                    <a [routerLink]="['/job-offers', jobOffer.id]">
+
+                      {{ jobOffer.title }}
+
+                    </a>
+
+                  </h3>
+
+                  <p class="company-name">
+
+                    {{ jobOffer.companyName }}
+
+                  </p>
+
+                  <div class="job-details">
+
+                    <span>
+
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7">
+
+                        <path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 0 1 16 0Z"/>
+                        <circle cx="12" cy="10" r="3"/>
+
+                      </svg>
+
+                      {{ jobOffer.location }}
+
+                    </span>
+
+                    <span>
+
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7">
+
+                        <rect x="3" y="4" width="18" height="13" rx="2"/>
+                        <path d="M8 21h8M12 17v4"/>
+
+                      </svg>
+
+                      {{ jobOffer.modality.replaceAll('_', ' ') }}
+
+                    </span>
+
+                  </div>
+
+                  <div class="job-salary">
+
+                    {{ formatSalary(jobOffer.salary) }}
+
+                    @if(jobOffer.salaryType) {
+                      <small>
+                        / {{ jobOffer.salaryType.replaceAll('_', ' ').toLowerCase() }}
+                      </small>
+                    }
+
+                  </div>
+
+                </div>
+
+                <div class="job-actions">
+
+                  <span class="employment-type-badge"
+                    [class.formal]="jobOffer.employmentType === 'FORMAL'"
+                    [class.informal]="jobOffer.employmentType === 'INFORMAL'">
+                    {{ formatEmploymentType(jobOffer.employmentType) }}
+                  </span>
+
+                  <span class="job-status">
+
+                    <span></span>
+
+                    Activa
+
+                  </span>
+
+                  <a
+                    [routerLink]="['/job-offers', jobOffer.id]"
+                    class="job-detail-button"
+                    aria-label="Ver detalle de la oferta">
+
+                    Ver oferta →
+
+                  </a>
+
+                </div>
+
+              </article>
+
+            }
+
+          </div>
+
+        }
+
+      </section>
+
+    </div>
+
+    <aside class="dashboard-side">
+
+      <section class="panel profile-card">
+
+        <div class="profile-card-icon">
+
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+
+          </svg>
+
+        </div>
+
+        <h2>Mi perfil profesional</h2>
+
+        @if(loadingProfile()) {
+
+          <div class="compact-loading-state">
+
+            <div class="spinner"></div>
+
+            <p>Cargando perfil...</p>
+
+          </div>
+
+        } @else if(profileError()) {
+
+          <div class="compact-error-state">
+
+            <p>{{ profileError() }}</p>
+
+            <button
+              type="button"
+              class="retry-button"
+              (click)="loadProfile()">
+
+              Volver a intentar
+
+            </button>
+
+          </div>
+
+        } @else {
+
+          <div class="profile-completion">
+
+            <div
+              class="profile-progress-ring"
+              [style.--progress]="profilePercentage() + '%'">
+
+              <div class="profile-progress-inner">
+
+                <strong>{{ profilePercentage() }}%</strong>
+
+                <small>COMPLETADO</small>
+
+              </div>
+
+            </div>
+
+            <div class="profile-completion-info">
+
+              <strong>{{ profileStatus() }}</strong>
+
+              <p>
+                {{ completedFields() }} de
+                {{ profileFields().length }}
+                campos completados.
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="profile-checklist">
+
+            @for(campo of profileFields(); track campo.name) {
+
+              <div
+                class="profile-check-item"
+                [class.completed]="campo.completed">
+
+                <span class="profile-check-icon">
+
+                  {{ campo.completed ? '✓' : '○' }}
+
+                </span>
+
+                <span>{{ campo.name }}</span>
+
+              </div>
+
+            }
+
+          </div>
+
+          @if(profileNotRegistered()) {
+
+            <p class="profile-description">
+
+              Registra tu perfil profesional para acceder
+              a las postulaciones y procesos de selección.
+
+            </p>
+
+          } @else if(profilePercentage() === 100) {
+
+            <p class="profile-description">
+
+              Tu perfil tiene todos los campos completados.
+              Mantén actualizada tu información profesional.
+
+            </p>
+
+          } @else {
+
+            <p class="profile-description">
+
+              Completa la información pendiente para mantener
+              actualizado tu perfil profesional.
+
+            </p>
+
+          }
+
+          <a
+            routerLink="/worker/profile"
+            class="profile-button">
+
+            {{ profileNotRegistered()
+              ? 'Crear mi perfil →'
+              : profilePercentage() === 100
+                ? 'Actualizar mi perfil →'
+                : 'Completar mi perfil →' }}
+
+          </a>
+
+        }
+
+      </section>
+
+      <section class="job-search-card">
+        <span class="job-search-tag">BÚSQUEDA DE EMPLEO</span>
+        <h2>Explora y filtra ofertas</h2>
+        <p>Encuentra oportunidades por ubicación, categoría, tipo de empleo y otros criterios disponibles.</p>
+        <a routerLink="/worker/job-search" class="profile-button">
+          Buscar ofertas
+        </a>
+      </section>
+
+    </aside>
+
+  </div>
+
+  <section class="panel quick-access">
+
+    <div class="panel-header">
+
+      <div>
+
+        <h2>Accesos rápidos</h2>
+
+        <p>Encuentra fácilmente las herramientas de JOBI.</p>
+
+      </div>
+
+    </div>
+
+    <div class="quick-grid">
+
+      <a
+        routerLink="/worker/job-search"
+        class="quick-item">
+
+        <div class="quick-icon blue">
+
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m16 16 5 5"/>
+
+          </svg>
+
+        </div>
+
+        <div>
+
+          <h3>Buscar empleo</h3>
+
+          <p>Explora nuevas oportunidades.</p>
+
+        </div>
+
+        <span class="quick-arrow">→</span>
+
+      </a>
+
+      <a
+        routerLink="/worker/applications"
+        class="quick-item">
+
+        <div class="quick-icon purple">
+
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+
+            <rect x="5" y="3" width="14" height="18" rx="2"/>
+            <path d="M9 8h6M9 12h6M9 16h4"/>
+
+          </svg>
+
+        </div>
+
+        <div>
+
+          <h3>Mis postulaciones</h3>
+
+          <p>Consulta tus solicitudes laborales.</p>
+
+        </div>
+
+        <span class="quick-arrow">→</span>
+
+      </a>
+
+      <a
+        routerLink="/worker/contracts"
+        class="quick-item">
+
+        <div class="quick-icon green">
+
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+
+            <path d="M6 3h9l4 4v14H6Z"/>
+            <path d="M14 3v5h5M9 14l2 2 5-5"/>
+
+          </svg>
+
+        </div>
+
+        <div>
+
+          <h3>Mis contratos</h3>
+
+          <p>Consulta tus relaciones laborales.</p>
+
+        </div>
+
+        <span class="quick-arrow">→</span>
+
+      </a>
+
+      <a
+        routerLink="/worker/job-search"
+        class="quick-item">
+
+        <div class="quick-icon blue">
+
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7">
+
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m16 16 5 5"/>
+
+          </svg>
+
+        </div>
+
+        <div>
+
+          <h3>Filtrar ofertas</h3>
+
+          <p>Busca por ubicación, categoría y tipo de empleo.</p>
+
+        </div>
+
+        <span class="quick-arrow">→</span>
+
+      </a>
+
+    </div>
+
+  </section>
+
+</div>

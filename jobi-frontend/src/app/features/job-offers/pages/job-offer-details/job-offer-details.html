@@ -1,0 +1,790 @@
+<header class="navbar">
+
+  <div class="nav-container">
+
+    <a class="logo" routerLink="/">
+      <span class="logo-icon">J</span>
+      JOBI<span class="logo-dot">.</span>
+    </a>
+
+    <div class="nav-actions">
+
+      @if(isAuthenticated() && esTrabajador()) {
+
+        <a class="nav-link"
+           routerLink="/worker/dashboard">
+          Mi panel
+        </a>
+
+        <a class="nav-link"
+           routerLink="/worker/applications">
+          Mis postulaciones
+        </a>
+
+      } @else {
+
+        <a class="nav-link" routerLink="/">
+          Volver al inicio
+        </a>
+
+      }
+
+    </div>
+
+  </div>
+
+</header>
+
+<main class="details-container">
+
+  <div class="breadcrumb">
+
+    <a routerLink="/">Inicio</a>
+
+    <span>/</span>
+
+    @if(isAuthenticated() && esTrabajador()) {
+
+      <a routerLink="/worker/job-search">
+        Buscar empleo
+      </a>
+
+    } @else {
+
+      <a routerLink="/" fragment="ofertas">
+        Ofertas
+      </a>
+
+    }
+
+    <span>/</span>
+
+    <span>Detalle de oferta</span>
+
+  </div>
+
+  @if(loading()) {
+
+    <div class="status-container">
+
+      <div class="spinner"></div>
+
+      <h3>Cargando oferta laboral...</h3>
+
+    </div>
+
+  } @else if(error()) {
+
+    <div class="status-container">
+
+      <h2>No pudimos cargar la oferta</h2>
+
+      <p>{{ error() }}</p>
+
+      <a class="btn-primary" routerLink="/">
+        Volver al inicio
+      </a>
+
+    </div>
+
+  } @else if(jobOffer(); as item) {
+
+    <section class="job-offer-header">
+
+      <div class="company-icon">
+        {{ getInitials(item.companyName) }}
+      </div>
+
+      <div class="job-offer-title">
+
+        <div class="etiquetas">
+
+          <span class="categoria">
+            {{ item.category }}
+          </span>
+
+          <span class="employment-type-badge"
+            [class.formal]="item.employmentType === 'FORMAL'"
+            [class.informal]="item.employmentType === 'INFORMAL'">
+            {{ formatEmploymentType(item.employmentType) }}
+          </span>
+
+          <span
+            class="status"
+            [class.status-active]="item.status === 'ACTIVA'">
+
+            ● {{ item.status }}
+
+          </span>
+
+        </div>
+
+        <h1>{{ item.title }}</h1>
+
+        <p>{{ item.companyName }}</p>
+
+        <div class="header-info">
+
+          <span>📍 {{ item.location }}</span>
+
+          <span>💼 {{ item.modality }}</span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    @if(applicationSuccess()) {
+
+      <div class="success-banner" role="status">
+
+        <div class="success-icon">✓</div>
+
+        <div class="success-content">
+
+          <strong>¡Postulación enviada!</strong>
+
+          <p>{{ applicationSuccess() }}</p>
+
+        </div>
+
+        <a routerLink="/worker/applications">
+          Ver mis postulaciones →
+        </a>
+
+      </div>
+
+    }
+
+    <div class="details-grid">
+
+      <div class="main-content">
+
+        <section class="card">
+
+          <h2>Descripción del empleo</h2>
+
+          <p class="description">
+            {{ item.description }}
+          </p>
+
+        </section>
+
+        <section class="card">
+
+          <h2>Información del puesto</h2>
+
+          <div class="information-grid">
+
+            <div class="info-item">
+
+              <span class="info-icon">📍</span>
+
+              <div>
+
+                <small>Ubicación</small>
+
+                <strong>{{ item.location }}</strong>
+
+              </div>
+
+            </div>
+
+            <div class="info-item">
+
+              <span class="info-icon">🏢</span>
+
+              <div>
+
+                <small>Modalidad</small>
+
+                <strong>{{ item.modality }}</strong>
+
+              </div>
+
+            </div>
+
+            <div class="info-item">
+
+              <span class="info-icon">🕒</span>
+
+              <div>
+
+                <small>Disponibilidad</small>
+
+                <strong>
+                  {{ item.availability
+                    ? item.availability.replaceAll('_', ' ')
+                    : 'No especificada' }}
+                </strong>
+
+              </div>
+
+            </div>
+
+            <div class="info-item">
+
+              <span class="info-icon">📂</span>
+
+              <div>
+
+                <small>Categoría</small>
+
+                <strong>{{ item.category }}</strong>
+
+              </div>
+
+            </div>
+
+            <div class="info-item">
+              <span class="info-icon">📄</span>
+              <div>
+                <small>Tipo de empleo</small>
+                <strong>{{ formatEmploymentType(item.employmentType) }}</strong>
+              </div>
+            </div>
+
+            <div class="info-item">
+
+              <span class="info-icon">📅</span>
+
+              <div>
+
+                <small>Fecha de publicación</small>
+
+                <strong>
+                  {{ item.publishedAt.slice(0, 10) }}
+                </strong>
+
+              </div>
+
+            </div>
+
+            <div class="info-item">
+
+              <span class="info-icon">⏳</span>
+
+              <div>
+
+                <small>Fecha límite</small>
+
+                <strong>
+                  {{ item.deadline || 'No especificada' }}
+                </strong>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <section class="card">
+
+          <h2>Acerca de la empresa</h2>
+
+          <div class="company-info">
+
+            <div class="company-icon-small">
+              {{ getInitials(item.companyName) }}
+            </div>
+
+            <div>
+
+              <h3>{{ item.companyName }}</h3>
+
+              <p>Empresa empleadora en JOBI</p>
+
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+      <aside class="sidebar">
+
+        <section class="card summary">
+
+          <span class="summary-tag">
+            RESUMEN DE LA OFERTA
+          </span>
+
+          <h3>Remuneración</h3>
+
+          <div class="salary">
+            {{ formatSalary(item.salary) }}
+          </div>
+
+          <p class="salary-type">
+            @if(item.salaryType) {
+              Pago {{ item.salaryType.replaceAll('_', ' ').toLowerCase() }}
+            } @else {
+              Remuneración no especificada
+            }
+          </p>
+
+          <hr>
+
+          <div class="summary-item">
+
+            <span>Modalidad</span>
+
+            <strong>{{ item.modality }}</strong>
+
+          </div>
+
+          <div class="summary-item">
+
+            <span>Ubicación</span>
+
+            <strong>{{ item.location }}</strong>
+
+          </div>
+
+          <div class="summary-item">
+
+            <span>Fecha límite</span>
+
+            <strong>
+              {{ item.deadline || 'No especificada' }}
+            </strong>
+
+          </div>
+
+          <hr>
+
+          @if(applicationError() && !modalOpen()) {
+
+            <div class="alert-error" role="alert">
+              {{ applicationError() }}
+            </div>
+
+          }
+
+          @if(verificando()) {
+
+            <button class="btn-primary" disabled>
+              Verificando postulación...
+            </button>
+
+          } @else if(application(); as registro) {
+
+            <div
+              class="application-status"
+              [attr.data-status]="registro.status">
+
+              <span class="application-status-label">
+                ESTADO DE TU POSTULACIÓN
+              </span>
+
+              <strong>
+                {{ formatStatus(registro.status) }}
+              </strong>
+
+              @switch(registro.status) {
+
+                @case('PENDIENTE') {
+
+                  <p>
+                    Tu solicitud fue enviada y está
+                    en espera de respuesta.
+                  </p>
+
+                }
+
+                @case('ACEPTADA') {
+
+                  <p>
+                    El empleador aceptó tu postulación.
+                  </p>
+
+                }
+
+                @case('RECHAZADA') {
+
+                  <p>
+                    El empleador no seleccionó
+                    tu postulación.
+                  </p>
+
+                }
+
+                @case('CANCELADA') {
+
+                  <p>
+                    Retiraste tu postulación.
+                    No puedes volver a postular
+                    a esta misma oferta.
+                  </p>
+
+                }
+
+              }
+
+            </div>
+
+            <a
+              class="btn-primary"
+              routerLink="/worker/applications">
+
+              Ver mis postulaciones →
+
+            </a>
+
+          } @else if(item.employmentType === null) {
+
+            <button class="btn-primary" disabled>
+              Tipo de empleo pendiente
+            </button>
+
+            <p class="action-note">
+              El empleador debe clasificar esta oferta antes de recibir nuevas postulaciones.
+            </p>
+
+          } @else if(item.status !== 'ACTIVA') {
+
+            <button class="btn-primary" disabled>
+              Postulaciones cerradas
+            </button>
+
+          } @else if(!isAuthenticated()) {
+
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="signIn()">
+
+              Iniciar sesión para postular →
+
+            </button>
+
+            <p class="action-note">
+              Inicia sesión con tu cuenta de JOBI
+              para acceder a esta oportunidad.
+            </p>
+
+          } @else if(!esTrabajador()) {
+
+            <button class="btn-primary" disabled>
+              Disponible para trabajadores
+            </button>
+
+            <p class="action-note">
+              Necesitas el rol de trabajador
+              para postular a esta oferta.
+            </p>
+
+          } @else if(verificationError()) {
+
+            <div class="alert-error" role="alert">
+              {{ verificationError() }}
+            </div>
+
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="checkApplicationStatus()">
+
+              Volver a verificar
+
+            </button>
+
+          } @else if(!hasProfile()) {
+
+            <a
+              class="btn-primary"
+              routerLink="/worker/profile">
+
+              Completar mi perfil →
+
+            </a>
+
+            <p class="action-note">
+              Completa tu perfil profesional
+              antes de enviar una postulación.
+            </p>
+
+          } @else {
+
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="!canApply()"
+              (click)="openModal()">
+
+              Postular ahora →
+
+            </button>
+
+            <p class="action-note">
+              @if(item.employmentType === 'FORMAL') {
+                Adjunta tu CV en PDF y comparte tu experiencia profesional.
+              } @else {
+                Comparte tus habilidades, experiencia práctica y disponibilidad.
+              }
+            </p>
+
+          }
+
+          @if(isAuthenticated() && esTrabajador()) {
+
+            <a
+              class="btn-secondary"
+              routerLink="/worker/job-search">
+
+              Volver a ofertas
+
+            </a>
+
+          } @else {
+
+            <a
+              class="btn-secondary"
+              routerLink="/"
+              fragment="ofertas">
+
+              Volver a ofertas
+
+            </a>
+
+          }
+
+        </section>
+
+        <section class="job-search-card">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m16 16 5 5"></path>
+            </svg>
+          </span>
+          <h2>¿Buscas otra oportunidad?</h2>
+          <p>Explora ofertas y utiliza filtros por ubicación, categoría y tipo de empleo.</p>
+          <a class="btn-search" routerLink="/worker/job-search">
+            Buscar ofertas
+          </a>
+        </section>
+
+      </aside>
+
+    </div>
+
+  }
+
+</main>
+
+<footer class="footer">
+
+  <strong>JOBI<span>.</span></strong>
+
+  <p>Conectando talento con oportunidades.</p>
+
+</footer>
+
+@if(modalOpen()) {
+
+  @if(jobOffer(); as item) {
+
+    <div class="modal-backdrop">
+
+      <section
+        class="application-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        (keydown.escape)="closeModal()">
+
+        <div class="modal-header">
+
+          <div>
+
+            <span class="modal-label">
+              NUEVA OPORTUNIDAD
+            </span>
+
+            <h2 id="modal-title">
+              Postular a esta oferta
+            </h2>
+
+          </div>
+
+          <button
+            type="button"
+            class="modal-close"
+            aria-label="Cerrar form"
+            [disabled]="submitting()"
+            (click)="closeModal()">
+
+            ×
+
+          </button>
+
+        </div>
+
+        <div class="modal-company">
+
+          <div class="modal-company-icon">
+            {{ getInitials(item.companyName) }}
+          </div>
+
+          <div>
+
+            <strong>{{ item.title }}</strong>
+
+            <p>{{ item.companyName }}</p>
+
+            <small>
+              {{ item.location }} · {{ item.modality }}
+            </small>
+
+          </div>
+
+        </div>
+
+        <form (ngSubmit)="submitApplication()">
+
+          @if(item.employmentType === 'FORMAL') {
+
+            <div class="form-group">
+              <label for="cvFile">CV en formato PDF <span>(obligatorio, máximo 5 MiB)</span></label>
+              <input id="cvFile" type="file" accept=".pdf,application/pdf"
+                (change)="onCvSelected($event)" [disabled]="submitting()">
+              @if(cvFile(); as selectedCv) {
+                <small>{{ selectedCv.name }} · {{ (selectedCv.size / 1048576).toFixed(2) }} MiB</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="skillsSummary">Habilidades <span>(opcional)</span></label>
+              <textarea id="skillsSummary" name="skillsSummary" rows="3" maxlength="1000"
+                [ngModel]="skillsSummary()" (ngModelChange)="skillsSummary.set($event)"
+                [disabled]="submitting()"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="professionalExperience">Experiencia profesional <span>(opcional)</span></label>
+              <textarea id="professionalExperience" name="professionalExperience" rows="4" maxlength="2000"
+                [ngModel]="experienceSummary()" (ngModelChange)="experienceSummary.set($event)"
+                [disabled]="submitting()"></textarea>
+            </div>
+
+          } @else {
+
+            <div class="form-group">
+              <label for="informalSkills">Habilidades <span>(opcional)</span></label>
+              <textarea id="informalSkills" name="informalSkills" rows="3" maxlength="1000"
+                [ngModel]="skillsSummary()" (ngModelChange)="skillsSummary.set($event)"
+                [disabled]="submitting()"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="practicalExperience">Experiencia práctica <span>(opcional)</span></label>
+              <textarea id="practicalExperience" name="practicalExperience" rows="4" maxlength="2000"
+                [ngModel]="experienceSummary()" (ngModelChange)="experienceSummary.set($event)"
+                [disabled]="submitting()"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="availabilitySummary">Disponibilidad <span>(opcional)</span></label>
+              <input id="availabilitySummary" name="availabilitySummary" maxlength="100"
+                [ngModel]="availabilitySummary()" (ngModelChange)="availabilitySummary.set($event)"
+                [disabled]="submitting()">
+            </div>
+
+          }
+
+          <div class="form-group">
+
+            <label for="message">
+
+              Mensaje para el empleador
+
+              <span>(opcional)</span>
+
+            </label>
+
+            <p class="field-description">
+              Preséntate brevemente y explica por qué
+              eres un buen candidato para este puesto.
+            </p>
+
+            <textarea
+              id="message"
+              name="mensaje"
+              rows="6"
+              maxlength="2000"
+              placeholder="Hola, estoy interesado en esta oportunidad laboral. Cuento con experiencia en..."
+              [ngModel]="message()"
+              (ngModelChange)="message.set($event)"
+              [disabled]="submitting()">
+
+            </textarea>
+
+            <div class="character-counter">
+              {{ message().length }} / 2000 caracteres
+            </div>
+
+          </div>
+
+          <div class="profile-notice">
+
+            <span class="notice-icon">✓</span>
+
+            <p>
+              El empleador responsable podrá consultar esta información junto con tu postulación.
+              @if(item.employmentType === 'FORMAL') {
+                Tu CV será visible únicamente para ti y el empleador responsable.
+              }
+            </p>
+
+          </div>
+
+          @if(applicationError()) {
+
+            <div class="alert-error" role="alert">
+              {{ applicationError() }}
+            </div>
+
+          }
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="submitting()"
+              (click)="closeModal()">
+
+              Cancelar
+
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="!canApply() ||
+                          (item.employmentType === 'FORMAL' && !cvFile()) ||
+                          remainingCharacters() < 0">
+
+              {{ submitting()
+                ? 'Enviando postulación...'
+                : 'Enviar postulación →' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </section>
+
+    </div>
+
+  }
+
+}

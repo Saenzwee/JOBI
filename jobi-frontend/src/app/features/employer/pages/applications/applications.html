@@ -1,0 +1,204 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">SELECCIÓN DE TALENTO</span>
+      <h1>Postulaciones recibidas</h1>
+      <p>Revisa las postulaciones asociadas a tus ofertas laborales.</p>
+    </div>
+    <a routerLink="/employer/job-offers" class="button button-outline">Ver mis ofertas</a>
+  </header>
+
+  @if(success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+  @if(actionError()) {
+    <div class="alert alert-error" role="alert">{{ actionError() }}</div>
+  }
+  @if(error()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="button button-outline" (click)="loadApplications()">Intentar nuevamente</button>
+    </div>
+  }
+
+  @if(loading()) {
+    <div class="state-card" role="status">
+      <span class="spinner"></span>
+      <h2>Cargando postulaciones</h2>
+    </div>
+  } @else {
+    <section class="page-card">
+      <div class="filter-bar">
+        <label for="candidateSearch">Buscar postulante</label>
+        <input id="candidateSearch" type="search" [value]="searchTerm()"
+          (input)="setSearchTerm($any($event.target).value)"
+          placeholder="Nombre, ocupación o habilidad">
+        <label for="statusFilter">Estado</label>
+        <select id="statusFilter" [value]="statusFilter()"
+          (change)="setStatusFilter($any($event.target).value)">
+          <option value="TODAS">Todos los estados</option>
+          @for(status of applicationStatuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+        <label for="offerFilter">Filtrar por oferta</label>
+        <select id="offerFilter" [value]="offerFilter()" (change)="setOfferFilter($any($event.target).value)">
+          <option value="">Todas mis ofertas</option>
+          @for(offer of offers(); track offer.id) {
+            <option [value]="offer.id">{{ offer.title }}</option>
+          }
+        </select>
+        <span class="status-badge">{{ filteredApplications().length }} postulaciones</span>
+      </div>
+
+      @if(filteredApplications().length) {
+        <div class="candidate-grid">
+          @for(application of filteredApplications(); track application.id) {
+            <article class="candidate-card">
+              <header class="candidate-header">
+                <span class="avatar">{{ getInitials(application.workerFirstName) }}</span>
+                <div>
+                  <h3>{{ application.workerFirstName }} {{ application.workerLastName }}</h3>
+                  <p>{{ application.occupation }}</p>
+                </div>
+                <span class="status-badge" [class]="'status-badge status-' + application.status.toLowerCase()">
+                  {{ application.status }}
+                </span>
+              </header>
+
+              <div class="card-meta">
+                <span>Oferta: {{ getOfferTitle(application.jobOfferId) }}</span>
+                <span>Recibida: {{ formatDate(application.applicationDate) }}</span>
+                <span>
+                  @switch(application.employmentType) {
+                    @case('FORMAL') { Empleo formal }
+                    @case('INFORMAL') { Empleo informal }
+                    @default { Pendiente de clasificación }
+                  }
+                </span>
+              </div>
+
+              @if(application.skillsSnapshot || application.experienceSnapshot || application.availabilitySnapshot) {
+                <div class="candidate-summary">
+                  @if(application.skillsSnapshot) {
+                    <p><strong>Habilidades:</strong> {{ application.skillsSnapshot }}</p>
+                  }
+                  @if(application.experienceSnapshot) {
+                    <p>
+                      <strong>
+                        {{ application.employmentType === 'INFORMAL' ? 'Experiencia práctica:' : 'Experiencia profesional:' }}
+                      </strong>
+                      {{ application.experienceSnapshot }}
+                    </p>
+                  }
+                  @if(application.availabilitySnapshot) {
+                    <p><strong>Disponibilidad:</strong> {{ application.availabilitySnapshot }}</p>
+                  }
+                </div>
+              }
+
+              @if(application.message) {
+                <p>{{ application.message }}</p>
+              } @else {
+                <p>El candidato no incluyó un mensaje en su postulación.</p>
+              }
+
+              <div class="button-group">
+                <button type="button" class="button button-outline"
+                  (click)="selectedApplication.set(application)">
+                  Consultar postulación
+                </button>
+                @if(application.employmentType === 'FORMAL' && application.cvAvailable) {
+                  <button type="button" class="button button-outline"
+                    [disabled]="downloadingCvId() === application.id"
+                    (click)="downloadCv(application)">
+                    {{ downloadingCvId() === application.id ? 'Descargando CV...' : 'Descargar CV PDF' }}
+                  </button>
+                }
+                @if(application.status === 'PENDIENTE') {
+                  <button type="button" class="button button-primary"
+                    [disabled]="busyApplicationId() === application.id || !isOfferActive(application.jobOfferId)"
+                    (click)="updateStatus(application, 'ACEPTADA')">
+                    Aceptar
+                  </button>
+                  <button type="button" class="button button-danger"
+                    [disabled]="busyApplicationId() === application.id"
+                    (click)="updateStatus(application, 'RECHAZADA')">
+                    Rechazar
+                  </button>
+                }
+              </div>
+              @if(application.status === 'PENDIENTE' && !isOfferActive(application.jobOfferId)) {
+                <small class="field-hint">No se puede aceptar una postulación si la oferta ya no está activa.</small>
+              }
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <h3>No hay postulaciones para mostrar</h3>
+          <p>Cuando alguien postule a tus ofertas, aparecerá aquí.</p>
+        </div>
+      }
+    </section>
+
+    <div class="alert alert-info" role="note">
+      El backend entrega el nombre, la ocupación y el mensaje de la postulación, pero no expone un endpoint para consultar el perfil laboral completo del candidato.
+    </div>
+  }
+
+  @if(selectedApplication(); as application) {
+    <div class="modal-backdrop" (click)="selectedApplication.set(null)">
+      <section class="modal-card" role="dialog" aria-modal="true"
+        aria-labelledby="application-detail-title" (click)="$event.stopPropagation()">
+        <header class="modal-heading">
+          <div>
+            <h2 id="application-detail-title">Detalle de postulación</h2>
+            <p>{{ application.workerFirstName }} {{ application.workerLastName }}</p>
+          </div>
+          <button type="button" class="icon-button" aria-label="Cerrar"
+            (click)="selectedApplication.set(null)">×</button>
+        </header>
+        <div class="detail-grid">
+          <div class="detail-item"><span>Ocupación</span><strong>{{ application.occupation }}</strong></div>
+          <div class="detail-item"><span>Oferta</span><strong>{{ getOfferTitle(application.jobOfferId) }}</strong></div>
+          <div class="detail-item"><span>Tipo de empleo</span><strong>{{ application.employmentType === 'FORMAL' ? 'Formal' : application.employmentType === 'INFORMAL' ? 'Informal' : 'Pendiente de clasificación' }}</strong></div>
+          <div class="detail-item"><span>Estado</span><strong>{{ application.status }}</strong></div>
+          <div class="detail-item"><span>Fecha</span><strong>{{ formatDate(application.applicationDate) }}</strong></div>
+          <div class="detail-item full-width">
+            <span>Mensaje del candidato</span>
+            <strong>{{ application.message || 'Sin mensaje' }}</strong>
+          </div>
+          @if(application.skillsSnapshot) {
+            <div class="detail-item full-width"><span>Habilidades</span><strong>{{ application.skillsSnapshot }}</strong></div>
+          }
+          @if(application.experienceSnapshot) {
+            <div class="detail-item full-width">
+              <span>{{ application.employmentType === 'INFORMAL' ? 'Experiencia práctica' : 'Experiencia profesional' }}</span>
+              <strong>{{ application.experienceSnapshot }}</strong>
+            </div>
+          }
+          @if(application.availabilitySnapshot) {
+            <div class="detail-item full-width"><span>Disponibilidad</span><strong>{{ application.availabilitySnapshot }}</strong></div>
+          }
+          @if(application.employmentType === 'FORMAL') {
+            <div class="detail-item full-width">
+              <span>CV</span>
+              <strong>{{ application.cvAvailable ? (application.cvFileName || 'PDF disponible') : 'No adjuntado' }}</strong>
+            </div>
+          }
+        </div>
+        @if(application.employmentType === 'FORMAL' && application.cvAvailable) {
+          <button type="button" class="button button-primary"
+            [disabled]="downloadingCvId() === application.id"
+            (click)="downloadCv(application)">
+            {{ downloadingCvId() === application.id ? 'Descargando CV...' : 'Descargar CV PDF' }}
+          </button>
+        }
+        <div class="alert alert-info" role="note">
+          No es posible abrir el perfil laboral completo: esa consulta no está disponible para empleadores en el backend.
+        </div>
+      </section>
+    </div>
+  }
+</section>

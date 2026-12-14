@@ -1,0 +1,781 @@
+<section class="job-search-page">
+
+  <div class="page-heading">
+
+    <div>
+      <span class="eyebrow">OPORTUNIDADES LABORALES</span>
+      <h1>Buscar empleo</h1>
+      <p>
+        Descubre nuevas oportunidades y encuentra el trabajo ideal para ti.
+      </p>
+    </div>
+
+    <a routerLink="/worker/dashboard" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2">
+        <path d="m12 19-7-7 7-7M5 12h14"/>
+      </svg>
+      Volver al panel
+    </a>
+
+  </div>
+
+  <div class="search-banner">
+
+    <div class="banner-decoration">
+      <span class="orbit orbit-one"></span>
+      <span class="orbit orbit-two"></span>
+      <span class="orbit orbit-three"></span>
+      <span class="orbit-dot dot-one"></span>
+      <span class="orbit-dot dot-two"></span>
+      <span class="orbit-dot dot-three"></span>
+    </div>
+
+    <div class="banner-content">
+
+      <span class="banner-badge">
+        <span class="yellow-dot"></span>
+        TU PRÓXIMA OPORTUNIDAD
+      </span>
+
+      <h2>
+        Encuentra el empleo
+        <span>ideal para ti.</span>
+      </h2>
+
+      <p>
+        Explora ofertas laborales y conecta con empresas
+        que buscan personas como tú.
+      </p>
+
+      <form class="search-form" (ngSubmit)="searchJobOffers()">
+
+        <div class="search-field keyword-field">
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+          </svg>
+
+          <input
+            type="search"
+            name="busqueda"
+            aria-label="Buscar empleo"
+            placeholder="Cargo, profesión o empresa"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="changeSearch($event)">
+
+        </div>
+
+        <div class="search-field location-field">
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8">
+            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/>
+            <circle cx="12" cy="10" r="2.5"/>
+          </svg>
+
+          <input
+            type="text"
+            name="location"
+            aria-label="Ubicación"
+            placeholder="Ciudad o ubicación"
+            list="ubicaciones-list"
+            [ngModel]="location()"
+            (ngModelChange)="changeLocation($event)">
+
+          <datalist id="ubicaciones-list">
+
+            @for(ciudad of locations(); track ciudad) {
+              <option [value]="ciudad"></option>
+            }
+
+          </datalist>
+
+        </div>
+
+        <button type="submit" class="btn-search">
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-4-4"/>
+          </svg>
+
+          Buscar empleo
+
+        </button>
+
+      </form>
+
+      <div class="banner-info">
+
+        <span>
+          <span class="online-dot"></span>
+          {{ jobOffers().length }} ofertas activas
+        </span>
+
+        <span class="banner-divider"></span>
+
+        <span>Conectamos talento con oportunidades</span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="search-layout">
+
+    <aside class="filters-sidebar"
+      [class.mobile-open]="mobileFiltersOpen()">
+
+      <div class="filter-header">
+
+        <div class="filter-title">
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8">
+            <path d="M4 7h16M7 12h10M10 17h4"/>
+            <circle cx="8" cy="7" r="2" fill="white"/>
+            <circle cx="15" cy="12" r="2" fill="white"/>
+          </svg>
+
+          <h3>Filtros</h3>
+
+          @if(activeFilters() > 0) {
+            <span class="filter-count">
+              {{ activeFilters() }}
+            </span>
+          }
+
+        </div>
+
+        <button
+          type="button"
+          class="clear-button"
+          (click)="clearFilters()">
+          Limpiar
+        </button>
+
+      </div>
+
+      <p class="filter-description">
+        Personaliza tus resultados de búsqueda.
+      </p>
+
+      <div class="filter-group">
+
+        <h4>Categoría profesional</h4>
+
+        <label class="radio-option">
+
+          <input
+            type="radio"
+            name="categoria"
+            value=""
+            [checked]="category() === ''"
+            (change)="changeCategory('')">
+
+          <span>Todas las categorías</span>
+
+        </label>
+
+        @for(item of categories(); track item) {
+
+          <label class="radio-option">
+
+            <input
+              type="radio"
+              name="categoria"
+              [value]="item"
+              [checked]="category() === item"
+              (change)="changeCategory(item)">
+
+            <span>{{ formatLabel(item) }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <div class="filter-group">
+
+        <h4>Modalidad de trabajo</h4>
+
+        <label class="radio-option">
+
+          <input
+            type="radio"
+            name="modalidad"
+            value=""
+            [checked]="modality() === ''"
+            (change)="changeModality('')">
+
+          <span>Todas las modalidades</span>
+
+        </label>
+
+        @for(item of modalities(); track item) {
+
+          <label class="radio-option">
+
+            <input
+              type="radio"
+              name="modalidad"
+              [value]="item"
+              [checked]="modality() === item"
+              (change)="changeModality(item)">
+
+            <span>{{ formatLabel(item) }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <div class="filter-group">
+        <h4>Tipo de empleo</h4>
+        <label class="radio-option">
+          <input type="radio" name="employmentType" value="TODAS"
+            [checked]="employmentType() === 'TODAS'"
+            (change)="changeEmploymentType('TODAS')">
+          <span>Todos los tipos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="employmentType" value="FORMAL"
+            [checked]="employmentType() === 'FORMAL'"
+            (change)="changeEmploymentType('FORMAL')">
+          <span>Formal</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="employmentType" value="INFORMAL"
+            [checked]="employmentType() === 'INFORMAL'"
+            (change)="changeEmploymentType('INFORMAL')">
+          <span>Informal</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="employmentType" value="SIN_CLASIFICAR"
+            [checked]="employmentType() === 'SIN_CLASIFICAR'"
+            (change)="changeEmploymentType('SIN_CLASIFICAR')">
+          <span>Pendiente de clasificación</span>
+        </label>
+      </div>
+
+      <div class="filter-group">
+
+        <h4>Disponibilidad laboral</h4>
+
+        <label class="radio-option">
+
+          <input
+            type="radio"
+            name="availability"
+            value=""
+            [checked]="availability() === ''"
+            (change)="changeAvailability('')">
+
+          <span>Cualquier disponibilidad</span>
+
+        </label>
+
+        @for(item of availabilityOptions(); track item) {
+
+          <label class="radio-option">
+
+            <input
+              type="radio"
+              name="availability"
+              [value]="item"
+              [checked]="availability() === item"
+              (change)="changeAvailability(item)">
+
+            <span>{{ formatLabel(item) }}</span>
+
+          </label>
+
+        }
+
+      </div>
+
+      <div class="filter-group">
+
+        <h4>Tipo de remuneración</h4>
+
+        <select
+          aria-label="Tipo de remuneración"
+          [ngModel]="salaryType()"
+          (ngModelChange)="changeSalaryType($event)">
+
+          <option value="">Todos los tipos</option>
+
+          @for(item of salaryTypes(); track item) {
+
+            <option [value]="item">
+              {{ formatLabel(item) }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      <div class="filter-group">
+
+        <h4>Salario mínimo</h4>
+
+        <div class="salary-input">
+
+          <span>S/</span>
+
+          <input
+            type="number"
+            aria-label="Salario mínimo"
+            min="0"
+            step="100"
+            placeholder="0.00"
+            [ngModel]="minimumSalary()"
+              (ngModelChange)="changeMinimumSalary($event)"
+              (change)="searchJobOffers()">
+
+        </div>
+
+        <small class="filter-help">
+          Selecciona un tipo de remuneración para comparar
+          salarios del mismo período.
+        </small>
+
+      </div>
+
+      <div class="filter-group">
+
+        <h4>Salario máximo</h4>
+
+        <div class="salary-input">
+
+          <span>S/</span>
+
+          <input
+            type="number"
+            aria-label="Salario máximo"
+            min="0"
+            step="100"
+            placeholder="Sin límite"
+            [ngModel]="maximumSalary()"
+            (ngModelChange)="changeMaximumSalary($event)"
+            (change)="searchJobOffers()">
+
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        class="btn-reset"
+        (click)="clearFilters()">
+
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8">
+          <path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8"/>
+        </svg>
+
+        Restablecer filtros
+
+      </button>
+
+    </aside>
+
+    <main class="results-section">
+
+      <div class="results-toolbar">
+
+        <div class="results-heading">
+
+          <h2>
+            {{ totalResults() }}
+            {{ totalResults() === 1
+              ? 'oferta encontrada'
+              : 'ofertas encontradas' }}
+          </h2>
+
+          <p>Explora las oportunidades disponibles.</p>
+
+        </div>
+
+        <div class="toolbar-actions">
+
+          <button
+            type="button"
+            class="mobile-filter-button"
+            (click)="toggleMobileFilters()"
+            [attr.aria-expanded]="mobileFiltersOpen()">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2">
+              <path d="M4 7h16M7 12h10M10 17h4"/>
+            </svg>
+
+            Filtros
+
+          </button>
+
+          <select
+            class="sort-select"
+            aria-label="Ordenar ofertas"
+            [ngModel]="sortOrder()"
+            (ngModelChange)="changeSortOrder($event)">
+
+            <option value="recientes">Más recientes</option>
+            <option value="oldest">Más antiguas</option>
+            <option value="salary-high">Mayor salario</option>
+            <option value="salary-low">Menor salario</option>
+            <option value="title">Orden alfabético</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+      @if(activeFilters() > 0) {
+
+        <div class="active-filters">
+
+          @if(searchTerm()) {
+            <button type="button"
+              (click)="changeSearch('')">
+              {{ searchTerm() }} <span>×</span>
+            </button>
+          }
+
+          @if(location()) {
+            <button type="button"
+              (click)="changeLocation('')">
+              {{ location() }} <span>×</span>
+            </button>
+          }
+
+          @if(category()) {
+            <button type="button"
+              (click)="changeCategory('')">
+              {{ formatLabel(category()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if(employmentType() !== 'TODAS') {
+            <button type="button" (click)="changeEmploymentType('TODAS')">
+              {{ formatEmploymentTypeFilter(employmentType()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if(modality()) {
+            <button type="button"
+              (click)="changeModality('')">
+              {{ formatLabel(modality()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if(availability()) {
+            <button type="button"
+              (click)="changeAvailability('')">
+              {{ formatLabel(availability()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if(salaryType()) {
+            <button type="button"
+              (click)="changeSalaryType('')">
+              {{ formatLabel(salaryType()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if((minimumSalary() ?? 0) > 0) {
+            <button type="button"
+              (click)="changeMinimumSalary(null)">
+              Desde {{ formatSalary(minimumSalary()) }}
+              <span>×</span>
+            </button>
+          }
+
+          @if((maximumSalary() ?? 0) > 0) {
+            <button type="button"
+              (click)="changeMaximumSalary(null)">
+              Hasta {{ formatSalary(maximumSalary()) }}
+              <span>×</span>
+            </button>
+          }
+
+        </div>
+
+      }
+
+      @if(loading()) {
+
+        <div class="state-card">
+
+          <div class="spinner"></div>
+
+          <h3>Buscando oportunidades</h3>
+
+          <p>Estamos recuperando las ofertas laborales.</p>
+
+        </div>
+
+      } @else if(error()) {
+
+        <div class="state-card">
+
+          <div class="state-icon error-icon">!</div>
+
+          <h3>No pudimos cargar las ofertas</h3>
+
+          <p>{{ error() }}</p>
+
+          <button type="button" class="btn-primary"
+            (click)="loadJobOffers()">
+            Intentar nuevamente
+          </button>
+
+        </div>
+
+      } @else if(totalResults() === 0) {
+
+        <div class="state-card">
+
+          <div class="state-icon">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.5">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="m20 20-4-4M8 11h6"/>
+            </svg>
+
+          </div>
+
+          <h3>No encontramos ofertas</h3>
+
+          <p>
+            Prueba con otras palabras clave o modifica
+            los filtros de búsqueda.
+          </p>
+
+          <button type="button" class="btn-primary"
+            (click)="clearFilters()">
+            Limpiar filtros
+          </button>
+
+        </div>
+
+      } @else {
+
+        <div class="job-list">
+
+          @for(jobOffer of paginatedJobOffers(); track jobOffer.id) {
+
+            <article class="job-card">
+
+              <div class="job-header">
+
+                <div class="company-logo">
+                  {{ getInitials(jobOffer.companyName) }}
+                </div>
+
+                <div class="job-heading">
+
+                  <a
+                    [routerLink]="['/job-offers', jobOffer.id]"
+                    class="job-title">
+
+                    {{ jobOffer.title }}
+
+                  </a>
+
+                  <span class="company-name">
+                    {{ jobOffer.companyName }}
+                  </span>
+
+                </div>
+
+                <span class="job-status">
+                  <span></span>
+                  Activa
+                </span>
+
+              </div>
+
+              <div class="job-tags">
+
+                <span class="job-tag">
+
+                  <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8">
+                    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/>
+                    <circle cx="12" cy="10" r="2.5"/>
+                  </svg>
+
+                  {{ jobOffer.location }}
+
+                </span>
+
+                <span class="job-tag">
+
+                  <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="7" width="18"
+                      height="14" rx="2"/>
+                    <path d="M8 7V3h8v4M3 13h18"/>
+                  </svg>
+
+                  {{ formatLabel(jobOffer.modality) }}
+
+                </span>
+
+                @if(jobOffer.availability) {
+
+                  <span class="job-tag">
+
+                    <svg viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="1.8">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M12 7v5l3 2"/>
+                    </svg>
+
+                    {{ formatLabel(jobOffer.availability) }}
+
+                  </span>
+
+                }
+
+              </div>
+
+              <p class="job-description">
+                {{ summarizeDescription(jobOffer.description) }}
+              </p>
+
+              <div class="job-meta">
+
+                <span class="category-tag">
+                  {{ formatLabel(jobOffer.category) }}
+                </span>
+
+                <span class="employment-type-badge"
+                  [class.formal]="jobOffer.employmentType === 'FORMAL'"
+                  [class.informal]="jobOffer.employmentType === 'INFORMAL'">
+                  {{ formatEmploymentType(jobOffer.employmentType) }}
+                </span>
+
+                <span class="publication-date">
+
+                  <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="5" width="18"
+                      height="16" rx="2"/>
+                    <path d="M16 3v4M8 3v4M3 10h18"/>
+                  </svg>
+
+                  Publicado:
+                  {{ jobOffer.publishedAt | date:'dd/MM/yyyy' }}
+
+                </span>
+
+              </div>
+
+              <div class="job-footer">
+
+                <div class="job-salary">
+
+                  <strong>
+                    {{ formatSalary(jobOffer.salary) }}
+                  </strong>
+
+                  <span>
+                    {{ formatLabel(jobOffer.salaryType) }}
+                  </span>
+
+                </div>
+
+                <a
+                  class="btn-view"
+                  [routerLink]="['/job-offers', jobOffer.id]">
+
+                  Ver oferta
+
+                  <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14m-7-7 7 7-7 7"/>
+                  </svg>
+
+                </a>
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+        <div class="pagination">
+
+          <span class="pagination-info">
+            Mostrando {{ firstResult() }} -
+            {{ lastResult() }} de
+            {{ totalResults() }} ofertas
+          </span>
+
+          @if(totalPages() > 1) {
+
+            <div class="pagination-buttons">
+
+              <button
+                type="button"
+                aria-label="Página anterior"
+                [disabled]="currentPage() === 1"
+                (click)="changePage(currentPage() - 1)">
+                ‹
+              </button>
+
+              @for(page of pages(); track page) {
+
+                <button
+                  type="button"
+                  [class.current]="currentPage() === page"
+                  [attr.aria-current]="currentPage() === page ? 'page' : null"
+                  (click)="changePage(page)">
+
+                  {{ page }}
+
+                </button>
+
+              }
+
+              <button
+                type="button"
+                aria-label="Página siguiente"
+                [disabled]="currentPage() === totalPages()"
+                (click)="changePage(currentPage() + 1)">
+                ›
+              </button>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+
+    </main>
+
+  </div>
+
+</section>

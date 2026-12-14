@@ -1,0 +1,14 @@
+
+@if(isLoading()) {
+  <div class="startup-loader" role="status" aria-label="Cargando JOBI">
+    <span class="loader-logo">JOBI<span>.</span></span>
+    <span class="loading-label">Cargando...</span>
+    <span class="loading-dots" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </span>
+  </div>
+}
+
+<router-outlet (activate)="onRouteActivated()"></router-outlet>

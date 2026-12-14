@@ -1,0 +1,182 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="login-title">
+
+    <a routerLink="/" class="auth-logo" aria-label="JOBI, ir al inicio">
+      JOBI<span>.</span>
+    </a>
+
+    <div class="form-container">
+
+      <div class="form-header">
+        <h1 id="login-title">Iniciar sesión</h1>
+      </div>
+
+      <!-- MENSAJE DE ERROR -->
+      @if(error()) {
+        <div class="error-alert" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      <!-- FORMULARIO -->
+      <form
+        [formGroup]="form"
+        (ngSubmit)="signIn()"
+        novalidate>
+
+        <!-- CORREO ELECTRÓNICO -->
+        <div class="form-group">
+
+          <label for="email">
+            Correo electrónico
+          </label>
+
+          <div class="input-container">
+
+            <input
+              id="email"
+              type="email"
+              class="auth-input"
+              formControlName="email"
+              placeholder="correo@ejemplo.com"
+              autocomplete="email"
+              [class.input-error]="
+                form.controls.email.invalid &&
+                form.controls.email.touched
+              ">
+
+          </div>
+
+          @if(form.controls.email.touched) {
+
+            @if(form.controls.email.hasError('required')) {
+              <small class="validation-error">
+                El correo electrónico es obligatorio.
+              </small>
+            }
+
+            @else if(form.controls.email.hasError('email')) {
+              <small class="validation-error">
+                Ingresa un correo electrónico válido.
+              </small>
+            }
+
+          }
+
+        </div>
+
+        <!-- CONTRASEÑA -->
+        <div class="form-group">
+
+          <label for="password">
+            Contraseña
+          </label>
+
+          <div class="input-container">
+
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="auth-input"
+              formControlName="password"
+              placeholder="Ingresa tu contraseña"
+              autocomplete="current-password"
+              [class.input-error]="
+                form.controls.password.invalid &&
+                form.controls.password.touched
+              ">
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()"
+              [attr.aria-label]="
+                showPassword()
+                  ? 'Ocultar contraseña'
+                  : 'Mostrar contraseña'
+              ">
+
+              @if(showPassword()) {
+
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  aria-hidden="true">
+
+                  <path d="M3 3l18 18"></path>
+                  <path d="M10 10a3 3 0 0 0 4 4"></path>
+                  <path d="M9 5a11 11 0 0 1 13 7 12 12 0 0 1-4 5"></path>
+                  <path d="M6 6a12 12 0 0 0-4 6s4 7 10 7a10 10 0 0 0 4-1"></path>
+
+                </svg>
+
+              } @else {
+
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  aria-hidden="true">
+
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path>
+
+                  <circle cx="12" cy="12" r="3"></circle>
+
+                </svg>
+
+              }
+
+            </button>
+
+          </div>
+
+          @if (
+            form.controls.password.touched &&
+            form.controls.password.hasError('required')
+          ) {
+
+            <small class="validation-error">
+              La contraseña es obligatoria.
+            </small>
+
+          }
+
+        </div>
+
+        <!-- BOTÓN INICIAR SESIÓN -->
+        <button
+          type="submit"
+          class="auth-submit"
+          [disabled]="loading()">
+
+          @if(loading()) {
+
+            Iniciando sesión...
+
+          } @else {
+
+            Iniciar sesión
+
+          }
+
+        </button>
+
+      </form>
+
+      <div class="divider">
+        <span></span>
+        <span>¿Eres nuevo en JOBI?</span>
+        <span></span>
+      </div>
+
+      <!-- REGISTRO -->
+      <a routerLink="/register" class="auth-secondary-link">
+        Crear una cuenta
+      </a>
+
+    </div>
+  </section>
+</main>

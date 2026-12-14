@@ -1,0 +1,400 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">PUBLICACIONES</span>
+      @if(detailMode()) {
+        <h1>Detalle de oferta</h1>
+        <p>Consulta la información registrada para esta oferta laboral.</p>
+      } @else {
+        <h1>Mis ofertas laborales</h1>
+        <p>Publica y consulta las ofertas asociadas a tu perfil.</p>
+      }
+    </div>
+    @if(detailMode()) {
+      <a routerLink="/employer/job-offers" class="button button-outline">Volver a mis ofertas</a>
+    } @else {
+      <button type="button" class="button button-primary" (click)="showForm.set(!showForm())">
+        {{ showForm() ? 'Cerrar formulario' : 'Publicar una oferta' }}
+      </button>
+    }
+  </header>
+
+  @if(success()) {
+    <div class="alert alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if(loadError()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" class="button button-outline" (click)="loadOffers()">
+        Intentar nuevamente
+      </button>
+      @if(!employerId()) {
+        <a routerLink="/employer/profile">Ir al perfil</a>
+      }
+    </div>
+  }
+
+  @if(loading()) {
+    <div class="state-card" role="status">
+      <span class="spinner"></span>
+      <h2>Cargando ofertas</h2>
+    </div>
+  } @else if(detailMode()) {
+    @if(selectedOffer()) {
+      <article class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>{{ selectedOffer()?.title }}</h2>
+            <p>{{ selectedOffer()?.category }} · {{ selectedOffer()?.location }}</p>
+          </div>
+          <span class="status-badge status-activa">{{ selectedOffer()?.status }}</span>
+        </header>
+
+        <div class="detail-grid">
+        <div class="detail-item"><span>Tipo de empleo</span><strong>{{ formatEmploymentType(selectedOffer()?.employmentType ?? null) }}</strong></div>
+          <div class="detail-item"><span>Modalidad</span><strong>{{ formatLabel(selectedOffer()?.modality ?? null) }}</strong></div>
+          <div class="detail-item"><span>Disponibilidad</span><strong>{{ formatLabel(selectedOffer()?.availability ?? null) }}</strong></div>
+          <div class="detail-item"><span>Salario</span><strong>{{ formatSalary(selectedOffer()?.salary ?? null, selectedOffer()?.salaryType ?? null) }}</strong></div>
+          <div class="detail-item"><span>Fecha límite</span><strong>{{ formatDate(selectedOffer()?.deadline ?? null) }}</strong></div>
+          <div class="detail-item"><span>Publicada</span><strong>{{ formatDate(selectedOffer()?.publishedAt?.slice(0, 10) ?? null) }}</strong></div>
+        </div>
+
+        <hr class="form-divider">
+        <h3>Descripción</h3>
+        <p>{{ selectedOffer()?.description }}</p>
+        <hr class="form-divider">
+        <h3>Tipo de empleo</h3>
+        @if(employmentTypeError()) {
+          <div class="alert alert-error" role="alert">{{ employmentTypeError() }}</div>
+        }
+        @if(hasApplications()) {
+          <div class="alert alert-info" role="note">
+            El tipo de empleo no puede cambiarse porque esta oferta ya tiene postulaciones.
+          </div>
+        } @else {
+          <div class="form-field">
+            <label for="existingEmploymentType">Clasifica o actualiza el tipo de empleo</label>
+            <select id="existingEmploymentType"
+              [value]="selectedEmploymentType()"
+              [disabled]="checkingApplications() || savingEmploymentType()"
+              (change)="setEmploymentType($any($event.target).value)">
+              <option value="">Selecciona el tipo de empleo</option>
+              <option value="FORMAL">Formal</option>
+              <option value="INFORMAL">Informal</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-primary"
+              [disabled]="!selectedEmploymentType() || checkingApplications() || savingEmploymentType()"
+              (click)="updateEmploymentType()">
+              {{ savingEmploymentType() ? 'Guardando...' : 'Guardar tipo de empleo' }}
+            </button>
+          </div>
+        }
+        <div class="alert alert-info" role="note">
+          Una vez que se reciba una postulación, el tipo de empleo quedará bloqueado.
+        </div>
+                <hr class="form-divider">
+        <h3>Estado de la oferta</h3>
+        @if(statusError()) {
+          <div class="alert alert-error" role="alert">{{ statusError() }}</div>
+        }
+        <div class="form-actions">
+          @if(selectedOffer()?.status === 'ACTIVA') {
+            <button type="button" class="button button-outline" [disabled]="statusBusy()" (click)="changeStatus('PAUSADA')">Pausar</button>
+            <button type="button" class="button button-outline" [disabled]="statusBusy()" (click)="changeStatus('CERRADA')">Cerrar oferta</button>
+          } @else if(selectedOffer()?.status === 'PAUSADA') {
+            <button type="button" class="button button-primary" [disabled]="statusBusy()" (click)="changeStatus('ACTIVA')">Reactivar</button>
+            <button type="button" class="button button-outline" [disabled]="statusBusy()" (click)="changeStatus('CERRADA')">Cerrar oferta</button>
+          } @else {
+            <button type="button" class="button button-primary" [disabled]="statusBusy()" (click)="changeStatus('ACTIVA')">Reabrir oferta</button>
+          }
+        </div>
+        <div class="alert alert-info" role="note">
+          Solo las ofertas activas aparecen en la búsqueda y reciben postulaciones.
+        </div>
+
+        <hr class="form-divider">
+        <header class="card-heading">
+          <h3>Editar oferta</h3>
+          @if(!editing()) {
+            <button type="button" class="button button-outline"
+              [disabled]="selectedOffer()?.status === 'CERRADA'"
+              (click)="startEdit()">Editar datos</button>
+          }
+        </header>
+        @if(selectedOffer()?.status === 'CERRADA' && !editing()) {
+          <div class="alert alert-info" role="note">Reabre la oferta para poder editarla.</div>
+        }
+        @if(editing()) {
+          @if(editError()) {
+            <div class="alert alert-error" role="alert">{{ editError() }}</div>
+          }
+          <form [formGroup]="editForm" (ngSubmit)="saveEdit()">
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="editTitle">Título *</label>
+                <input id="editTitle" formControlName="title" maxlength="150">
+                @if(editForm.controls.title.touched && editForm.controls.title.invalid) {
+                  <span class="form-error">Ingresa un título de hasta 150 caracteres.</span>
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editCategory">Categoría *</label>
+                <input id="editCategory" formControlName="category" maxlength="100">
+                @if(editForm.controls.category.touched && editForm.controls.category.invalid) {
+                  <span class="form-error">Ingresa una categoría.</span>
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editLocation">Ubicación *</label>
+                <input id="editLocation" formControlName="location" maxlength="100">
+                @if(editForm.controls.location.touched && editForm.controls.location.invalid) {
+                  <span class="form-error">Ingresa una ubicación.</span>
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editModality">Modalidad *</label>
+                <input id="editModality" formControlName="modality" maxlength="30">
+                @if(editForm.controls.modality.touched && editForm.controls.modality.invalid) {
+                  <span class="form-error">Ingresa una modalidad.</span>
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editAvailability">Disponibilidad</label>
+                <input id="editAvailability" formControlName="availability" maxlength="100">
+              </div>
+
+              <div class="form-field">
+                <label for="editSalary">Salario</label>
+                <input id="editSalary" type="number" min="0.01" step="0.01" formControlName="salary">
+                @if(editForm.controls.salary.touched && editForm.controls.salary.invalid) {
+                  <span class="form-error">Ingresa un monto mayor que cero con hasta 2 decimales.</span>
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editSalaryType">Tipo de remuneración</label>
+                @if(selectedOffer()?.employmentType === 'INFORMAL') {
+                  <select id="editSalaryType" formControlName="salaryType">
+                    <option value="">Selecciona</option>
+                    <option value="POR_HORA">Por hora</option>
+                    <option value="POR_DIA">Por día</option>
+                    <option value="POR_SERVICIO">Por servicio</option>
+                  </select>
+                } @else {
+                  <input id="editSalaryType" formControlName="salaryType" maxlength="30">
+                }
+              </div>
+
+              <div class="form-field">
+                <label for="editDeadline">Fecha límite</label>
+                <input id="editDeadline" type="date" formControlName="deadline">
+              </div>
+
+              <div class="form-field full-width">
+                <label for="editDescription">Descripción *</label>
+                <textarea id="editDescription" rows="6" formControlName="description"></textarea>
+                @if(editForm.controls.description.touched && editForm.controls.description.invalid) {
+                  <span class="form-error">La descripción es obligatoria.</span>
+                }
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="button button-outline" [disabled]="savingEdit()" (click)="cancelEdit()">Cancelar</button>
+              <button type="submit" class="button button-primary" [disabled]="savingEdit()">
+                {{ savingEdit() ? 'Guardando...' : 'Guardar cambios' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        <hr class="form-divider">
+        <h3>Eliminar oferta</h3>
+        @if(deleteError()) {
+          <div class="alert alert-error" role="alert">{{ deleteError() }}</div>
+        }
+        @if(hasApplications()) {
+          <div class="alert alert-info" role="note">
+            Esta oferta tiene postulaciones y no puede eliminarse. Ciérrala para dejar de recibir candidatos.
+          </div>
+        } @else if(confirmingDelete()) {
+          <div class="alert alert-error" role="alert">
+            Esta acción no se puede deshacer. ¿Eliminar la oferta definitivamente?
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button button-outline" [disabled]="deleting()" (click)="confirmingDelete.set(false)">Volver</button>
+            <button type="button" class="button button-primary" [disabled]="deleting()" (click)="deleteOffer()">
+              {{ deleting() ? 'Eliminando...' : 'Sí, eliminar' }}
+            </button>
+          </div>
+        } @else {
+          <div class="form-actions">
+            <button type="button" class="button button-outline"
+              [disabled]="checkingApplications()"
+              (click)="confirmingDelete.set(true)">Eliminar oferta</button>
+          </div>
+        }
+      </article>
+    }
+  } @else {
+    @if(showForm()) {
+      <section class="page-card">
+        <header class="card-heading">
+          <div>
+            <h2>Nueva oferta laboral</h2>
+            <p>Los campos con * son obligatorios según el contrato del backend.</p>
+          </div>
+        </header>
+
+        @if(formError()) {
+          <div class="alert alert-error" role="alert">{{ formError() }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="createOffer()">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="title">Título *</label>
+              <input id="title" formControlName="title" maxlength="150">
+              @if(form.controls.title.touched && form.controls.title.invalid) {
+                <span class="form-error">Ingresa un título de hasta 150 caracteres.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="category">Categoría *</label>
+              <input id="category" formControlName="category" maxlength="100">
+              @if(form.controls.category.touched && form.controls.category.invalid) {
+                <span class="form-error">Ingresa una categoría de hasta 100 caracteres.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="location">Ubicación *</label>
+              <input id="location" formControlName="location" maxlength="100">
+              @if(form.controls.location.touched && form.controls.location.invalid) {
+                <span class="form-error">Ingresa una ubicación de hasta 100 caracteres.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="employmentType">Tipo de empleo *</label>
+              <select id="employmentType" formControlName="employmentType">
+                <option value="">Selecciona el tipo de empleo</option>
+                <option value="FORMAL">Formal</option>
+                <option value="INFORMAL">Informal</option>
+              </select>
+              @if(form.controls.employmentType.touched && form.controls.employmentType.invalid) {
+                <span class="form-error">Selecciona si el empleo es formal o informal.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="modality">Modalidad *</label>
+              <input id="modality" formControlName="modality" maxlength="30"
+                placeholder="Ej.: presencial, remota o híbrida">
+              @if(form.controls.modality.touched && form.controls.modality.invalid) {
+                <span class="form-error">Ingresa la modalidad.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="availability">Disponibilidad</label>
+              <input id="availability" formControlName="availability" maxlength="100">
+            </div>
+
+            <div class="form-field">
+              <label for="salary">Salario (PEN)</label>
+              <input id="salary" type="number" min="0.01" step="0.01" formControlName="salary">
+              @if(form.controls.salary.touched && form.controls.salary.invalid) {
+                <span class="form-error">Ingresa un salario mayor que cero, con hasta dos decimales y no superior a S/ 99 999 999,99.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="salaryType">Tipo de salario</label>
+              @if(form.controls.employmentType.value === 'INFORMAL') {
+                <select id="salaryType" formControlName="salaryType">
+                  <option value="">Selecciona una unidad (opcional)</option>
+                  <option value="POR_HORA">Por hora</option>
+                  <option value="POR_DIA">Por día</option>
+                  <option value="POR_SERVICIO">Por servicio</option>
+                </select>
+              } @else {
+                <input id="salaryType" formControlName="salaryType" maxlength="30">
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="deadline">Fecha límite</label>
+              <input id="deadline" type="date" formControlName="deadline">
+            </div>
+
+            <div class="form-field full-width">
+              <label for="description">Descripción *</label>
+              <textarea id="description" rows="6" formControlName="description"></textarea>
+              @if(form.controls.description.touched && form.controls.description.invalid) {
+                <span class="form-error">La descripción es obligatoria.</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="button button-outline" (click)="cancelForm()" [disabled]="saving()">Cancelar</button>
+            <button type="submit" class="button button-primary" [disabled]="saving()">
+              {{ saving() ? 'Publicando...' : 'Publicar oferta' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="alert alert-info" role="note">
+          La oferta se crea con el estado inicial definido por el backend. La API aún no permite editarla ni cambiar su estado.
+        </div>
+      </section>
+    }
+
+    <section class="page-card">
+      <header class="card-heading">
+        <div>
+          <h2>Ofertas publicadas</h2>
+          <p>{{ offers().length }} ofertas asociadas a tu perfil.</p>
+        </div>
+      </header>
+
+      @if(offers().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Oferta</th><th>Tipo de empleo</th><th>Ubicación</th><th>Modalidad</th><th>Salario</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for(offer of offers(); track offer.id) {
+                <tr>
+                  <td><strong>{{ offer.title }}</strong><small>{{ offer.category }}</small></td>
+                  <td>{{ formatEmploymentType(offer.employmentType) }}</td>
+                  <td>{{ offer.location }}</td>
+                  <td>{{ formatLabel(offer.modality) }}</td>
+                  <td>{{ formatSalary(offer.salary, offer.salaryType) }}</td>
+                            <span class="status-badge" [class]="'status-badge status-' + (selectedOffer()?.status ?? '').toLowerCase()">{{ selectedOffer()?.status }}</span>
+                  <td><a class="text-link" [routerLink]="['/employer/job-offers', offer.id]">Consultar</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="empty-state">
+          <h3>Aún no hay ofertas publicadas</h3>
+          <p>Registra una oferta para encontrar candidatos.</p>
+          <button type="button" class="button button-primary" (click)="showForm.set(true)">Publicar una oferta</button>
+        </div>
+      }
+    </section>
+  }
+</section>

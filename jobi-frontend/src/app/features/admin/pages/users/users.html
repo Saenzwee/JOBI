@@ -1,0 +1,221 @@
+<section class="employer-page">
+  <header class="page-heading">
+    <div>
+      <span class="page-eyebrow">ADMINISTRACIÓN</span>
+      <h1>Usuarios</h1>
+      <p>Consulta las cuentas registradas, sus roles y su estado.</p>
+    </div>
+        <div class="form-actions">
+      <button type="button" class="button button-outline" (click)="loadUsers()"
+        [disabled]="loading()">Actualizar</button>
+      <button type="button" class="button button-primary"
+        (click)="openCreate()">Nuevo usuario</button>
+    </div>
+  </header>
+
+  <section class="page-card">
+    <div class="card-heading">
+      <div>
+        <h2>Directorio de usuarios</h2>
+        <p>La activación y desactivación de cuentas no está disponible en el backend.</p>
+      </div>
+    </div>
+
+    <div class="admin-toolbar">
+      <input type="search" aria-label="Buscar usuario"
+        placeholder="Buscar por nombre o correo"
+        [value]="searchText()" (input)="setSearchText($any($event.target).value)">
+      <select aria-label="Filtrar por rol" [value]="roleFilter()"
+        (change)="setRoleFilter($any($event.target).value)">
+        <option value="TODOS">Todos los roles</option>
+        <option value="TRABAJADOR">Trabajador</option>
+        <option value="EMPLEADOR">Empleador</option>
+        <option value="ADMIN">Administrador</option>
+      </select>
+    </div>
+
+        @if(success()) {
+      <div class="alert alert-success" role="status">{{ success() }}</div>
+    }
+
+    @if(error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
+
+    @if(loading()) {
+      <div class="empty-state compact"><div class="spinner"></div><p>Cargando usuarios...</p></div>
+    } @else if(filteredUsers().length === 0) {
+      <div class="empty-state compact">
+        <h3>No hay usuarios para mostrar</h3>
+        <p>Prueba con otros términos o filtros.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Roles</th>
+              <th>Estado</th>
+              <th>Registro</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(user of filteredUsers(); track user.id) {
+              <tr>
+                <td><strong>{{ user.firstName }} {{ user.lastName }}</strong></td>
+                <td>{{ user.email }}</td>
+                <td>{{ formatRoles(user.roles) }}</td>
+                <td>
+                  <span class="admin-state" [class.active]="user.active" [class.inactive]="!user.active">
+                    {{ user.active ? 'Activa' : 'Inactiva' }}
+                  </span>
+                </td>
+                <td>{{ formatDate(user.registeredAt) }}</td>
+                <td>
+                  <button type="button" class="button button-outline"
+                    (click)="viewUser(user)">Consultar</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if(selectedUser(); as user) {
+  <div class="modal-backdrop" (click)="selectedUser.set(null)">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-user-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-user-title">Información del usuario</h2>
+          <p>{{ user.firstName }} {{ user.lastName }}</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="selectedUser.set(null)">×</button>
+      </header>
+      @if(loadingUserDetail()) {
+        <div class="empty-state compact"><div class="spinner"></div><p>Cargando detalle...</p></div>
+      }
+      @if(detailError()) {
+        <div class="alert alert-error" role="alert">{{ detailError() }}</div>
+      }
+      @if(!loadingUserDetail() && !detailError()) {
+      <div class="detail-grid">
+        <div class="detail-item"><span>Correo</span><strong>{{ user.email }}</strong></div>
+        <div class="detail-item"><span>Teléfono</span><strong>{{ user.phone || 'No registrado' }}</strong></div>
+        <div class="detail-item"><span>Roles</span><strong>{{ formatRoles(user.roles) }}</strong></div>
+        <div class="detail-item"><span>Estado</span><strong>{{ user.active ? 'Activa' : 'Inactiva' }}</strong></div>
+        <div class="detail-item"><span>Fecha de registro</span><strong>{{ formatDate(user.registeredAt) }}</strong></div>
+      </div>
+      }
+    </section>
+  </div>
+}
+
+  @if(showCreate()) {
+  <div class="modal-backdrop" (click)="closeCreate()">
+    <section class="modal-card" role="dialog" aria-modal="true"
+      aria-labelledby="admin-create-title" (click)="$event.stopPropagation()">
+      <header class="modal-heading">
+        <div>
+          <h2 id="admin-create-title">Nuevo usuario</h2>
+          <p>Crea una cuenta de trabajador o empleador.</p>
+        </div>
+        <button type="button" class="icon-button" aria-label="Cerrar"
+          (click)="closeCreate()">×</button>
+      </header>
+
+      @if(createError()) {
+        <div class="alert alert-error" role="alert">{{ createError() }}</div>
+      }
+
+      <form [formGroup]="createForm" (ngSubmit)="createUser()" novalidate>
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label for="newFirstName">Nombres *</label>
+            <input id="newFirstName" formControlName="firstName" maxlength="100" autocomplete="off">
+            @if(createForm.controls.firstName.touched && createForm.controls.firstName.invalid) {
+              <span class="form-error">Ingresa los nombres.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="newLastName">Apellidos *</label>
+            <input id="newLastName" formControlName="lastName" maxlength="100" autocomplete="off">
+            @if(createForm.controls.lastName.touched && createForm.controls.lastName.invalid) {
+              <span class="form-error">Ingresa los apellidos.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="newEmail">Correo electrónico *</label>
+            <input id="newEmail" type="email" formControlName="email" maxlength="150" autocomplete="off">
+            @if(createForm.controls.email.touched && createForm.controls.email.invalid) {
+              <span class="form-error">Ingresa un correo electrónico válido.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="newPhone">Teléfono</label>
+            <input id="newPhone" formControlName="phone" maxlength="20" autocomplete="off">
+            @if(createForm.controls.phone.touched && createForm.controls.phone.invalid) {
+              <span class="form-error">Ingresa un teléfono válido.</span>
+            }
+          </div>
+
+          <div class="form-field full-width">
+            <label for="newAccountType">Tipo de cuenta *</label>
+            <select id="newAccountType" formControlName="accountType">
+              <option value="TRABAJADOR">Trabajador</option>
+              <option value="EMPLEADOR">Empleador</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="newPassword">Contraseña inicial *</label>
+            <input id="newPassword" [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password" autocomplete="new-password">
+            @if(createForm.controls.password.touched && createForm.controls.password.invalid) {
+              <span class="form-error">Debe tener entre 8 y 72 caracteres.</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="newConfirmPassword">Confirmar contraseña *</label>
+            <input id="newConfirmPassword" [type]="showPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword" autocomplete="new-password">
+            @if(createForm.controls.confirmPassword.touched && createForm.hasError('passwordsDoNotMatch')) {
+              <span class="form-error">Las contraseñas no coinciden.</span>
+            }
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="button button-outline" (click)="generatePassword()">Generar contraseña</button>
+          <button type="button" class="button button-outline" (click)="togglePassword()">
+            {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+
+        <div class="alert alert-info" role="note">
+          Comparte la contraseña con el usuario. Podrá cambiarla desde su cuenta.
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="button button-outline" [disabled]="creating()" (click)="closeCreate()">Cancelar</button>
+          <button type="submit" class="button button-primary" [disabled]="creating()">
+            {{ creating() ? 'Creando...' : 'Crear usuario' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

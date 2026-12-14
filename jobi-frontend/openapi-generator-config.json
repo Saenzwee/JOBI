@@ -1,0 +1,15 @@
+{
+  "apiModulePrefix": "Jobi",
+  "configurationPrefix": "Jobi",
+  "enumPropertyNaming": "original",
+  "modelPropertyNaming": "original",
+  "ngVersion": "21.2.26",
+  "nullSafeAdditionalProps": true,
+  "providedIn": "root",
+  "rxjsVersion": "7.8.2",
+  "serviceFileSuffix": ".service",
+  "serviceSuffix": "ApiService",
+  "supportsES6": true,
+  "tsVersion": "5.9.3",
+  "useSingleRequestParameter": true
+}
