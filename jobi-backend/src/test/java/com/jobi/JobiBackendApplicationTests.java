@@ -166,7 +166,7 @@ class JobiBackendApplicationTests {
 				}
 			}
 		}
-		assertEquals(40, operationCount);
+		assertEquals(43, operationCount);
 		assertTrue(document.path("components")
 				.path("schemas")
 				.has("ApiErrorResponse"));
