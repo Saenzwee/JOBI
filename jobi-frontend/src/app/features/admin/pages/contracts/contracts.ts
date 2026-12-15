@@ -1,11 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+
 import {
   Contract,
   ContractStatus,
   UpdatableContractStatus
 } from '../../../../core/models/contract.model';
+
 import { ContractService } from '../../../../core/services/contract.service';
+
+import { normalizeText } from '../../../../shared/utils/text-utils';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
 
 interface ContractTransition {
   contract: Contract;
@@ -36,6 +41,7 @@ export class AdminContracts implements OnInit {
   readonly filteredContracts = computed(() => {
     const search = this.normalize(this.searchText());
     const status = this.statusFilter();
+
     return this.contracts().filter(contract => {
       const searchable = [
         contract.workerFirstName,
@@ -43,6 +49,7 @@ export class AdminContracts implements OnInit {
         contract.companyName,
         contract.jobTitle
       ].join(' ');
+
       return (status === 'TODOS' || contract.status === status)
         && (!search || this.normalize(searchable).includes(search));
     });
@@ -55,6 +62,7 @@ export class AdminContracts implements OnInit {
   loadContracts(): void {
     this.loading.set(true);
     this.error.set('');
+
     this.contractService.getContracts().subscribe({
       next: contracts => {
         this.contracts.set(contracts);
@@ -62,6 +70,7 @@ export class AdminContracts implements OnInit {
       },
       error: error => {
         this.loading.set(false);
+
         this.error.set(
           error instanceof HttpErrorResponse && error.status === 403
             ? 'No tienes permiso para consultar los contratos.'
@@ -89,17 +98,22 @@ export class AdminContracts implements OnInit {
     this.selectedContract.set(contract);
     this.loadingContractDetail.set(true);
     this.detailError.set('');
+
     this.contractService.getContractById(contract.id).subscribe({
       next: details => {
         if (this.selectedContract()?.id === contract.id) {
           this.selectedContract.set(details);
         }
+
         this.loadingContractDetail.set(false);
       },
       error: () => {
         this.loadingContractDetail.set(false);
+
         if (this.selectedContract()?.id === contract.id) {
-          this.detailError.set('No se pudo consultar el detalle del contrato.');
+          this.detailError.set(
+            'No se pudo consultar el detalle del contrato.'
+          );
         }
       }
     });
@@ -108,6 +122,7 @@ export class AdminContracts implements OnInit {
   getAdminTransitions(status: ContractStatus): UpdatableContractStatus[] {
     if (status === 'PENDIENTE') return ['CANCELADO'];
     if (status === 'ACTIVO') return ['FINALIZADO', 'CANCELADO'];
+
     return [];
   }
 
@@ -115,7 +130,10 @@ export class AdminContracts implements OnInit {
     return status === 'FINALIZADO' ? 'Finalizar' : 'Cancelar';
   }
 
-  requestTransition(contract: Contract, status: UpdatableContractStatus): void {
+  requestTransition(
+    contract: Contract,
+    status: UpdatableContractStatus
+  ): void {
     this.pendingTransition.set({ contract, status });
     this.selectedContract.set(null);
     this.error.set('');
@@ -130,10 +148,14 @@ export class AdminContracts implements OnInit {
 
   confirmTransition(): void {
     const transition = this.pendingTransition();
-    if (!transition || this.busyContractId() !== null) return;
+
+    if (!transition || this.busyContractId() !== null) {
+      return;
+    }
 
     this.busyContractId.set(transition.contract.id);
     this.error.set('');
+
     this.contractService.updateStatus(
       transition.contract.id,
       transition.status
@@ -142,16 +164,19 @@ export class AdminContracts implements OnInit {
         this.contracts.update(items =>
           items.map(item => item.id === updated.id ? updated : item)
         );
+
         this.success.set(
           transition.status === 'FINALIZADO'
             ? 'El contrato fue marcado como finalizado.'
             : 'El contrato fue cancelado.'
         );
+
         this.busyContractId.set(null);
         this.pendingTransition.set(null);
       },
       error: error => {
         this.busyContractId.set(null);
+
         this.error.set(
           error instanceof HttpErrorResponse && error.status === 409
             ? 'El contrato cambió de estado. Actualiza la lista antes de continuar.'
@@ -159,6 +184,7 @@ export class AdminContracts implements OnInit {
               ? 'No tienes permiso para realizar esta transición.'
               : 'No se pudo actualizar el estado del contrato.'
         );
+
         this.pendingTransition.set(null);
       }
     });
@@ -174,15 +200,11 @@ export class AdminContracts implements OnInit {
   }
 
   formatDate(date: string | null): string {
-    if (!date) return 'Sin fecha de término';
-    const value = new Date(date);
-    return Number.isNaN(value.getTime())
-      ? 'No disponible'
-      : new Intl.DateTimeFormat('es-PE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        }).format(value);
+    if (!date) {
+      return 'Sin fecha de término';
+    }
+
+    return formatPeruvianDate(new Date(date), 'No disponible');
   }
 
   formatSalary(salary: number): string {
@@ -192,9 +214,6 @@ export class AdminContracts implements OnInit {
   }
 
   private normalize(value: string): string {
-    return value.normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
+    return normalizeText(value);
   }
 }

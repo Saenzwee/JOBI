@@ -1,10 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+
 import {
   Application,
   ApplicationStatus
 } from '../../../../core/models/application.model';
+
 import { ApplicationService } from '../../../../core/services/application.service';
+
+import { normalizeText } from '../../../../shared/utils/text-utils';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
 
 @Component({
   selector: 'app-admin-applications',
@@ -27,6 +32,7 @@ export class AdminApplications implements OnInit {
   readonly filteredApplications = computed(() => {
     const search = this.normalize(this.searchText());
     const status = this.statusFilter();
+
     return this.applications().filter(application => {
       const searchable = [
         application.workerFirstName,
@@ -35,6 +41,7 @@ export class AdminApplications implements OnInit {
         application.jobTitle,
         application.companyName
       ].join(' ');
+
       return (status === 'TODAS' || application.status === status)
         && (!search || this.normalize(searchable).includes(search));
     });
@@ -47,6 +54,7 @@ export class AdminApplications implements OnInit {
   loadApplications(): void {
     this.loading.set(true);
     this.error.set('');
+
     this.applicationService.getApplications().subscribe({
       next: applications => {
         this.applications.set(applications);
@@ -54,6 +62,7 @@ export class AdminApplications implements OnInit {
       },
       error: error => {
         this.loading.set(false);
+
         this.error.set(
           error instanceof HttpErrorResponse && error.status === 403
             ? 'No tienes permiso para consultar las postulaciones.'
@@ -71,17 +80,22 @@ export class AdminApplications implements OnInit {
     this.selectedApplication.set(application);
     this.loadingApplicationDetail.set(true);
     this.detailError.set('');
+
     this.applicationService.getApplicationById(application.id).subscribe({
       next: details => {
         if (this.selectedApplication()?.id === application.id) {
           this.selectedApplication.set(details);
         }
+
         this.loadingApplicationDetail.set(false);
       },
       error: () => {
         this.loadingApplicationDetail.set(false);
+
         if (this.selectedApplication()?.id === application.id) {
-          this.detailError.set('No se pudo consultar el detalle de la postulación.');
+          this.detailError.set(
+            'No se pudo consultar el detalle de la postulación.'
+          );
         }
       }
     });
@@ -98,20 +112,10 @@ export class AdminApplications implements OnInit {
   }
 
   formatDate(date: string): string {
-    const value = new Date(date);
-    return Number.isNaN(value.getTime())
-      ? 'No disponible'
-      : new Intl.DateTimeFormat('es-PE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        }).format(value);
+    return formatPeruvianDate(new Date(date), 'No disponible');
   }
 
   private normalize(value: string): string {
-    return value.normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
+    return normalizeText(value);
   }
 }
