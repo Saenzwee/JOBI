@@ -98,7 +98,7 @@ export class Login {
 
         } else {
 
-          this.router.navigate(
+          void this.router.navigate(
             this.authService.hasRole('ADMIN')
               ? ['/admin/dashboard']
               : ['/']
