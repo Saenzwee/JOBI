@@ -9,10 +9,6 @@ import {
 } from '../api/generated/model/loginResponse';
 
 import {
-  UserResponse
-} from '../api/generated/model/userResponse';
-
-import {
   LoginRequest,
   LoginResponse,
   RegisterRequest,
@@ -20,15 +16,15 @@ import {
   Role
 } from '../models/auth.model';
 
+import { toUser, toRoles } from '../utils/user-mapper';
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
   private readonly authApi = inject(AuthenticationApiService);
-
   private readonly usersApi = inject(UsersApiService);
-
   private readonly sessionKey = 'jobi_session';
 
   private readonly session = signal<LoginResponse | null>(
@@ -46,7 +42,6 @@ export class AuthService {
   );
 
   login(request: LoginRequest): Observable<LoginResponse> {
-
     return this.authApi.login({
       loginRequest: request
     }).pipe(
@@ -56,33 +51,28 @@ export class AuthService {
   }
 
   register(request: RegisterRequest): Observable<User> {
-
     return this.authApi.register({
       userRequest: request
     }).pipe(
-      map(response => this.toUser(response))
+      map(toUser)
     );
   }
 
   getCurrentUser(): Observable<User> {
-
     return this.usersApi.getCurrentUser().pipe(
-      map(response => this.toUser(response))
+      map(toUser)
     );
   }
 
   getToken(): string | null {
-
     return this.session()?.token ?? null;
   }
 
   hasRole(role: Role): boolean {
-
     return this.roles().includes(role);
   }
 
   private toLoginResponse(response: ApiLoginResponse): LoginResponse {
-
     if (
       !response.token ||
       !response.tokenType ||
@@ -102,58 +92,19 @@ export class AuthService {
       firstName: response.firstName,
       lastName: response.lastName,
       email: response.email,
-      roles: this.toRoles(response.roles)
+      roles: toRoles(response.roles)
     };
-  }
-
-  private toUser(response: UserResponse): User {
-
-    if (
-      response.id == null ||
-      response.firstName == null ||
-      response.lastName == null ||
-      response.email == null ||
-      response.active == null ||
-      response.registeredAt == null ||
-      response.roles == null
-    ) {
-      throw new Error('La información del usuario está incompleta.');
-    }
-
-    return {
-      id: response.id,
-      firstName: response.firstName,
-      lastName: response.lastName,
-      email: response.email,
-      phone: response.phone ?? null,
-      active: response.active,
-      registeredAt: response.registeredAt,
-      roles: this.toRoles(response.roles)
-    };
-  }
-
-  private toRoles(roles: Iterable<string>): Role[] {
-
-    return Array.from(roles).filter(
-      (role): role is Role =>
-        role === 'TRABAJADOR' ||
-        role === 'EMPLEADOR' ||
-        role === 'ADMIN'
-    );
   }
 
   private saveSession(response: LoginResponse): void {
-
     sessionStorage.setItem(
       this.sessionKey,
       JSON.stringify(response)
     );
-
     this.session.set(response);
   }
 
   private restoreSession(): LoginResponse | null {
-
     const data = sessionStorage.getItem(this.sessionKey);
 
     if (!data) {
@@ -169,10 +120,7 @@ export class AuthService {
   }
 
   logout(): void {
-
     sessionStorage.removeItem(this.sessionKey);
-
     this.session.set(null);
   }
-
 }
