@@ -12,6 +12,7 @@ import { ApplicationService } from '../../../../core/services/application.servic
 import { AuthService } from '../../../../core/services/auth.service';
 import { WorkerProfileService } from '../../../../core/services/worker-profile.service';
 import { WorkerProfile } from '../../../../core/models/worker-profile.model';
+import { getNameInitials } from '../../../../shared/utils/text-utils';
 
 @Component({
   selector: 'app-job-offer-details',
@@ -259,6 +260,6 @@ export class JobOfferDetails implements OnInit {
   }
 
   getInitials(name: string): string {
-    return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(palabra => palabra.charAt(0)).join('').toUpperCase();
+    return getNameInitials(name);
   }
 }

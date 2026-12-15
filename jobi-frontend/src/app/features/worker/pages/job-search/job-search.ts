@@ -16,6 +16,7 @@ import {
   JobOfferSearchParams
 } from '../../../../core/models/job-offer.model';
 import { JobOfferService } from '../../../../core/services/job-offer.service';
+import { getNameInitials } from '../../../../shared/utils/text-utils';
 
 @Component({
   selector: 'app-job-search',
@@ -374,15 +375,7 @@ export class JobSearch implements OnInit {
   }
 
   getInitials(name: string): string {
-
-    return (name || 'Empresa')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(palabra => palabra.charAt(0))
-      .join('')
-      .toUpperCase();
-
+    return getNameInitials(name || 'Empresa');
   }
 
   formatSalary(salary: number | null): string {

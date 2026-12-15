@@ -18,6 +18,8 @@ import {
   ContractStatus
 } from '../../../../core/models/contract.model';
 
+import { getNameInitials } from '../../../../shared/utils/text-utils';
+
 type ContractFilter = 'TODOS' | ContractStatus;
 type ContractAction = 'ACEPTAR' | 'CANCELAR';
 
@@ -81,7 +83,6 @@ export class Contracts implements OnInit {
   );
 
   readonly filteredContracts = computed(() => {
-
     const filter = this.filter();
 
     return this.contracts()
@@ -98,7 +99,6 @@ export class Contracts implements OnInit {
   }
 
   loadContracts(): void {
-
     if (this.processing()) {
       return;
     }
@@ -110,16 +110,13 @@ export class Contracts implements OnInit {
       .getMyWorkerContracts()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-
         next: contracts => {
-
           this.contracts.set(contracts);
           this.loading.set(false);
 
           const selected = this.selectedContract();
 
           if (selected) {
-
             this.selectedContract.set(
               contracts.find(
                 item => item.id === selected.id
@@ -129,17 +126,13 @@ export class Contracts implements OnInit {
         },
 
         error: error => {
-
           this.loading.set(false);
 
           if (error.status === 403) {
-
             this.error.set(
               'No tienes permiso para consultar estos contratos.'
             );
-
           } else {
-
             this.error.set(
               'No se pudieron cargar tus contratos. Inténtalo nuevamente.'
             );
@@ -153,21 +146,18 @@ export class Contracts implements OnInit {
   }
 
   countByStatus(status: ContractStatus): number {
-
     return this.contracts().filter(
       contract => contract.status === status
     ).length;
   }
 
   countByFilter(filter: ContractFilter): number {
-
     return filter === 'TODOS'
       ? this.total()
       : this.countByStatus(filter);
   }
 
   viewDetails(contract: Contract): void {
-
     if (this.processing()) {
       return;
     }
@@ -176,7 +166,6 @@ export class Contracts implements OnInit {
   }
 
   closeDetails(): void {
-
     if (this.processing()) {
       return;
     }
@@ -188,7 +177,6 @@ export class Contracts implements OnInit {
     contract: Contract,
     action: ContractAction
   ): void {
-
     if (
       contract.status !== 'PENDIENTE'
       || this.processing()
@@ -206,7 +194,6 @@ export class Contracts implements OnInit {
   }
 
   closeConfirmation(): void {
-
     if (this.processing()) {
       return;
     }
@@ -217,7 +204,6 @@ export class Contracts implements OnInit {
   }
 
   confirmAction(): void {
-
     const contract = this.contractConfirmation();
     const action = this.selectedAction();
 
@@ -240,9 +226,7 @@ export class Contracts implements OnInit {
     request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-
         next: actualizado => {
-
           this.contracts.update(contracts =>
             contracts.map(item =>
               item.id === actualizado.id
@@ -264,13 +248,10 @@ export class Contracts implements OnInit {
         },
 
         error: error => {
-
           this.processing.set(false);
 
           if (error.status === 409) {
-
             this.closeConfirmation();
-
             this.loadContracts();
 
             this.actionError.set(
@@ -278,15 +259,12 @@ export class Contracts implements OnInit {
             );
 
           } else if (error.status === 403) {
-
             this.actionError.set(
               'No tienes permiso para realizar esta operación.'
             );
 
           } else if (error.status === 404) {
-
             this.closeConfirmation();
-
             this.loadContracts();
 
             this.actionError.set(
@@ -294,7 +272,6 @@ export class Contracts implements OnInit {
             );
 
           } else {
-
             this.actionError.set(
               'No se pudo completar la operación. Inténtalo nuevamente.'
             );
@@ -304,14 +281,7 @@ export class Contracts implements OnInit {
   }
 
   getInitials(name: string): string {
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(palabra => palabra.charAt(0).toUpperCase())
-      .join('') || 'J';
+    return getNameInitials(name, 'J');
   }
 
   formatId(id: number): string {
@@ -319,7 +289,6 @@ export class Contracts implements OnInit {
   }
 
   formatStatus(status: ContractStatus): string {
-
     const estados: Record<ContractStatus, string> = {
       PENDIENTE: 'Pendiente',
       ACTIVO: 'Activo',
@@ -331,7 +300,6 @@ export class Contracts implements OnInit {
   }
 
   getStatusDescription(status: ContractStatus): string {
-
     const descripciones: Record<ContractStatus, string> = {
       PENDIENTE:
         'Este contrato está esperando tu aceptación.',
@@ -347,7 +315,6 @@ export class Contracts implements OnInit {
   }
 
   getDuration(contract: Contract): string {
-
     if (!contract.endDate) {
       return 'Indeterminada';
     }

@@ -23,6 +23,8 @@ import {
 import { Application } from '../../../../core/models/application.model';
 import { WorkerProfile } from '../../../../core/models/worker-profile.model';
 import { Contract } from '../../../../core/models/contract.model';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
+import { getNameInitials } from '../../../../shared/utils/text-utils';
 
 @Component({
   selector: 'app-dashboard',
@@ -627,19 +629,7 @@ export class Dashboard implements OnInit {
   }
 
   formatDate(date: string): string {
-
-    const value = new Date(date);
-
-    if (Number.isNaN(value.getTime())) {
-      return 'Fecha no disponible';
-    }
-
-    return new Intl.DateTimeFormat('es-PE', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }).format(value);
-
+    return formatPeruvianDate(new Date(date));
   }
 
   formatContractDate(date: string | null): string {
@@ -676,16 +666,7 @@ export class Dashboard implements OnInit {
   }
 
   getCompanyInitials(name: string): string {
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(palabra => palabra.charAt(0))
-      .join('')
-      .toUpperCase() || 'J';
-
+    return getNameInitials(name, 'J');
   }
 
 }

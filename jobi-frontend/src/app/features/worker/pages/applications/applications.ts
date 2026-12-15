@@ -5,16 +5,21 @@ import {
   signal,
   computed
 } from '@angular/core';
+
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+
 import {
   Application,
   ApplicationStatus
 } from '../../../../core/models/application.model';
+
 import {
   ApplicationService
 } from '../../../../core/services/application.service';
+
 import { downloadBlob } from '../../../../shared/utils/download-blob';
+import { getNameInitials } from '../../../../shared/utils/text-utils';
 
 @Component({
   selector: 'app-applications',
@@ -69,7 +74,6 @@ export class Applications implements OnInit {
   );
 
   readonly filteredApplications = computed(() => {
-
     const filter = this.filter();
 
     return this.applications().filter(
@@ -84,7 +88,6 @@ export class Applications implements OnInit {
   }
 
   loadApplications(): void {
-
     this.loading.set(true);
     this.error.set('');
 
@@ -122,7 +125,6 @@ export class Applications implements OnInit {
   }
 
   openConfirmation(application: Application): void {
-
     if (application.status !== 'PENDIENTE') {
       return;
     }
@@ -133,14 +135,12 @@ export class Applications implements OnInit {
   }
 
   closeConfirmation(): void {
-
     if (!this.cancelling()) {
       this.selectedApplication.set(null);
     }
   }
 
   confirmCancellation(): void {
-
     const application = this.selectedApplication();
 
     if (!application || this.cancelling()) {
@@ -155,7 +155,6 @@ export class Applications implements OnInit {
       .cancelMyApplication(application.id)
       .subscribe({
         next: actualizada => {
-
           this.applications.update(
             applications => applications.map(
               item => item.id === actualizada.id
@@ -172,7 +171,6 @@ export class Applications implements OnInit {
           );
         },
         error: err => {
-
           this.cancelling.set(false);
           this.selectedApplication.set(null);
 
@@ -190,15 +188,7 @@ export class Applications implements OnInit {
   }
 
   getInitials(name: string): string {
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(palabra => palabra.charAt(0))
-      .join('')
-      .toUpperCase();
+    return getNameInitials(name);
   }
 
   formatStatus(status: string): string {
@@ -215,12 +205,14 @@ export class Applications implements OnInit {
 
     this.cvError.set('');
     this.downloadingCvId.set(application.id);
+
     this.postulacionService.downloadCv(application.id).subscribe({
       next: blob => {
         downloadBlob(
           blob,
           application.cvFileName ?? `CV-postulacion-${application.id}.pdf`
         );
+
         this.downloadingCvId.set(null);
       },
       error: error => {
@@ -229,6 +221,7 @@ export class Applications implements OnInit {
             ? 'No tienes permiso para descargar este CV.'
             : 'No se pudo descargar el CV. Inténtalo nuevamente.'
         );
+
         this.downloadingCvId.set(null);
       }
     });
@@ -237,9 +230,11 @@ export class Applications implements OnInit {
   replaceCv(application: Application, event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
+
     if (!file) return;
 
     this.cvError.set('');
+
     if (application.employmentType !== 'FORMAL'
         || application.status !== 'PENDIENTE') {
       input.value = '';
@@ -260,12 +255,15 @@ export class Applications implements OnInit {
     }
 
     this.replacingCvId.set(application.id);
-    this.postulacionService.replaceMyApplicationCv(application.id, file)
+
+    this.postulacionService
+      .replaceMyApplicationCv(application.id, file)
       .subscribe({
         next: updated => {
           this.applications.update(items =>
             items.map(item => item.id === updated.id ? updated : item)
           );
+
           this.replacingCvId.set(null);
           this.success.set('El CV se reemplazó correctamente.');
           input.value = '';
@@ -273,6 +271,7 @@ export class Applications implements OnInit {
         error: error => {
           this.replacingCvId.set(null);
           input.value = '';
+
           this.cvError.set(
             error.status === 400
               ? 'El archivo no es un PDF válido o supera los 5 MiB.'
