@@ -110,6 +110,6 @@ export class AdminLayout {
     this.authService.logout();
     this.closeUserMenu();
     this.closeMobileMenu();
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 }
