@@ -185,6 +185,6 @@ export class EmployerLayout {
     this.closeUserMenu();
     this.closeMobileMenu();
 
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 }
