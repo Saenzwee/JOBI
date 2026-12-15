@@ -8,7 +8,12 @@ import {
 } from '@angular/router';
 
 import { LogoutConfirmation } from '../../shared/components/logout-confirmation/logout-confirmation';
-import { BaseLayout, LayoutConfig } from '../base-layout';
+import { BaseLayout } from '../base-layout';
+
+import {
+  WORKER_LAYOUT_CONFIG,
+  WORKER_MENU_ITEMS
+} from '../layout-config';
 
 @Component({
   selector: 'app-worker-layout',
@@ -27,43 +32,6 @@ export class WorkerLayout extends BaseLayout {
   protected readonly defaultName = 'Usuario';
   protected readonly defaultInitial = 'U';
 
-  readonly layoutConfig: LayoutConfig = {
-    role: 'worker',
-    workspaceTitle: 'Espacio de trabajo',
-    roleName: 'Trabajador',
-    navigationLabel: 'Menú del trabajador',
-    breadcrumbTitle: 'Mi espacio de trabajo',
-    accountTitle: 'Mi cuenta',
-    showNotifications: true,
-    profileRoute: '/worker/profile',
-    profileLabel: 'Mi perfil profesional'
-  };
-
-  readonly menuItems = [
-    {
-      name: 'Panel principal',
-      icon: 'dashboard',
-      route: '/worker/dashboard'
-    },
-    {
-      name: 'Mi perfil profesional',
-      icon: 'profile',
-      route: '/worker/profile'
-    },
-    {
-      name: 'Buscar empleo',
-      icon: 'search',
-      route: '/worker/job-search'
-    },
-    {
-      name: 'Mis postulaciones',
-      icon: 'applications',
-      route: '/worker/applications'
-    },
-    {
-      name: 'Mis contratos',
-      icon: 'contracts',
-      route: '/worker/contracts'
-    }
-  ];
+  readonly layoutConfig = WORKER_LAYOUT_CONFIG;
+  readonly menuItems = WORKER_MENU_ITEMS.map(item => ({ ...item }));
 }

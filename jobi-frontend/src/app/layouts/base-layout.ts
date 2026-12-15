@@ -9,18 +9,9 @@ import {
 
 import { Router } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { LayoutConfig } from './layout-config';
 
-export interface LayoutConfig {
-  role: 'admin' | 'employer' | 'worker';
-  workspaceTitle: string;
-  roleName: string;
-  navigationLabel: string;
-  breadcrumbTitle: string;
-  accountTitle: string;
-  showNotifications: boolean;
-  profileRoute?: string;
-  profileLabel?: string;
-}
+export type { LayoutConfig } from './layout-config';
 
 @Directive()
 export abstract class BaseLayout {
