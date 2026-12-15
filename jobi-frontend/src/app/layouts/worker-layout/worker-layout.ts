@@ -195,7 +195,7 @@ export class WorkerLayout {
 
   goHome(): void {
 
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
 
   }
 
@@ -203,7 +203,7 @@ export class WorkerLayout {
 
     this.closeUserMenu();
 
-    this.router.navigate(['/worker/profile']);
+    void this.router.navigate(['/worker/profile']);
 
   }
 
