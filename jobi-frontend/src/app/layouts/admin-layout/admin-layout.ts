@@ -92,7 +92,7 @@ export class AdminLayout {
   }
 
   goHome(): void {
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 
   requestLogout(): void {
