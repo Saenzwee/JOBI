@@ -1,8 +1,8 @@
-
 package com.jobi.config;
 
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,27 +23,34 @@ public class AdminInitializer {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${jobi.admin.email:}")
+    private String adminEmail;
+
+    @Value("${jobi.admin.password:}")
+    private String adminPassword;
+
     @Bean
     CommandLineRunner createAdmin() {
         return args -> {
 
-            String email = "admin@gmail.com";
-            String password = "admin123";
+            if (adminEmail.isBlank() || adminPassword.isBlank()) {
+                return;
+            }
 
-            if (userRepository.existsByEmail(email)) {
+            if (userRepository.existsByEmail(adminEmail)) {
                 System.out.println("El administrador ya existe.");
                 return;
             }
 
             Role adminRole = roleRepository.findByName("ADMIN")
                     .orElseThrow(() ->
-                        new RuntimeException("No existe el rol ADMIN"));
+                        new IllegalStateException("No existe el rol ADMIN"));
 
             User admin = User.builder()
                     .name("Administrador")
                     .lastName("JOBI")
-                    .email(email)
-                    .passwordHash(passwordEncoder.encode(password))
+                    .email(adminEmail)
+                    .passwordHash(passwordEncoder.encode(adminPassword))
                     .active(true)
                     .roles(Set.of(adminRole))
                     .build();
