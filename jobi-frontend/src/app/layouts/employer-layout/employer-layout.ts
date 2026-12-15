@@ -155,14 +155,14 @@ export class EmployerLayout {
   // NAVEGACIÓN
 
   goHome(): void {
-    this.router.navigate(['/']);
+    void this.router.navigate(['/']);
   }
 
   goToMyProfile(): void {
 
     this.closeUserMenu();
 
-    this.router.navigate(['/employer/profile']);
+    void this.router.navigate(['/employer/profile']);
   }
 
   // CERRAR SESIÓN
