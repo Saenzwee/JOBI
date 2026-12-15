@@ -60,5 +60,5 @@ function cleanValidationMessage(message: string): string {
     .map(part => part.trim().replace(/^[A-Za-z][\w.\[\]]*:\s+/, ''))
     .filter(part => part.length > 0)
     .join('. ')
-    .replace(/\.+$/, '') + '.';
+    .replace(/(?<!\.)\.+$/, '') + '.';
 }
