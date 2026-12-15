@@ -6,20 +6,27 @@ import {
   inject,
   signal
 } from '@angular/core';
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { Observable, forkJoin, of } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { Observable, forkJoin } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import { ApplicationService } from '../../../../core/services/application.service';
 import { ContractService } from '../../../../core/services/contract.service';
+
 import { Application } from '../../../../core/models/application.model';
 import { Contract } from '../../../../core/models/contract.model';
 import { EmployerProfile } from '../../../../core/models/employer-profile.model';
 import { EmployerJobOffer } from '../../../../core/models/job-offer.model';
+
 import { EmployerContextService } from '../../services/employer-context.service';
+
+import { getNameInitials } from '../../../../shared/utils/text-utils';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
+import { combineObservableLists } from '../../../../shared/utils/observable-utils';
 
 @Component({
   selector: 'app-employer-dashboard',
@@ -29,6 +36,7 @@ import { EmployerContextService } from '../../services/employer-context.service'
   styleUrl: '../../employer-pages.css'
 })
 export class EmployerDashboard implements OnInit {
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly contextService = inject(EmployerContextService);
@@ -45,7 +53,10 @@ export class EmployerDashboard implements OnInit {
 
   readonly userName = computed(() => {
     const user = this.user();
-    return user ? `${user.firstName} ${user.lastName}` : 'Empleador';
+
+    return user
+      ? `${user.firstName} ${user.lastName}`
+      : 'Empleador';
   });
 
   readonly employerName = computed(
@@ -155,27 +166,17 @@ export class EmployerDashboard implements OnInit {
   }
 
   formatDate(date: string): string {
-    const value = new Date(date);
-    if (Number.isNaN(value.getTime())) {
-      return 'Fecha no disponible';
-    }
-
-    return new Intl.DateTimeFormat('es-PE', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    }).format(value);
+    return formatPeruvianDate(new Date(date));
   }
 
   getInitials(name: string): string {
-    return name.trim().split(/\s+/).slice(0, 2)
-      .map(part => part.charAt(0)).join('').toUpperCase() || 'J';
+    return getNameInitials(name, 'J');
   }
 
-  private combineLists<T>(requests: Observable<T[]>[]): Observable<T[]> {
-    return requests.length
-      ? forkJoin(requests).pipe(map(items => items.flat()))
-      : of([]);
+  private combineLists<T>(
+    requests: Observable<T[]>[]
+  ): Observable<T[]> {
+    return combineObservableLists(requests);
   }
 
   private getLoadError(error: unknown): string {
@@ -183,9 +184,11 @@ export class EmployerDashboard implements OnInit {
       if (error.status === 401) {
         return 'Tu sesión ha expirado. Inicia sesión nuevamente.';
       }
+
       if (error.status === 403) {
         return 'No tienes permiso para consultar esta información.';
       }
+
       if (error.status === 0) {
         return 'No se pudo establecer conexión con el servidor.';
       }

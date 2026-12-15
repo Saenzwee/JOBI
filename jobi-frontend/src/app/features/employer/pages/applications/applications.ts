@@ -1,9 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, forkJoin, of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  normalizeText,
+  getNameInitials
+} from '../../../../shared/utils/text-utils';
+
+import {
+  formatPeruvianDate
+} from '../../../../shared/utils/date-utils';
+
+import {
+  combineObservableLists
+} from '../../../../shared/utils/observable-utils';
 
 import {
   Application,
@@ -207,26 +218,18 @@ export class EmployerApplications implements OnInit {
   }
 
   getInitials(name: string): string {
-    return name.trim().split(/\s+/).slice(0, 2)
-      .map(part => part.charAt(0)).join('').toUpperCase() || 'U';
-  }
+  return getNameInitials(name, 'U');
+}
 
   formatDate(date: string): string {
-    const value = new Date(date);
-    return Number.isNaN(value.getTime())
-      ? 'Fecha no disponible'
-      : new Intl.DateTimeFormat('es-PE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        }).format(value);
-  }
+  return formatPeruvianDate(new Date(date));
+}
 
-  private combineLists(requests: Observable<Application[]>[]): Observable<Application[]> {
-    return requests.length
-      ? forkJoin(requests).pipe(map(items => items.flat()))
-      : of([]);
-  }
+  private combineLists(
+  requests: Observable<Application[]>[]
+): Observable<Application[]> {
+  return combineObservableLists(requests);
+}
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
@@ -244,11 +247,9 @@ export class EmployerApplications implements OnInit {
     return 'No se pudieron cargar las postulaciones de tus ofertas.';
   }
 
-  private normalize(value: string | null | undefined): string {
-    return (value ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
-  }
+  private normalize(
+  value: string | null | undefined
+): string {
+  return normalizeText(value);
+}
 }

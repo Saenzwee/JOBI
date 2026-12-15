@@ -6,6 +6,9 @@ import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { getNameInitials } from '../../../../shared/utils/text-utils';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
+import { combineObservableLists } from '../../../../shared/utils/observable-utils';
 
 import {
   Application
@@ -229,24 +232,18 @@ export class EmployerContracts implements OnInit {
   }
 
   getInitials(name: string): string {
-    return name.trim().split(/\s+/).slice(0, 2)
-      .map(part => part.charAt(0)).join('').toUpperCase() || 'U';
-  }
+  return getNameInitials(name, 'U');
+}
 
   formatDate(date: string | null): string {
-    if (!date) {
-      return 'Sin fecha de término';
-    }
-
-    const value = new Date(`${date.slice(0, 10)}T00:00:00`);
-    return Number.isNaN(value.getTime())
-      ? 'Fecha no disponible'
-      : new Intl.DateTimeFormat('es-PE', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        }).format(value);
+  if (!date) {
+    return 'Sin fecha de término';
   }
+
+  return formatPeruvianDate(
+    new Date(`${date.slice(0, 10)}T00:00:00`)
+  );
+}
 
   canCancel(contract: Contract): boolean {
     return contract.status === 'PENDIENTE';
@@ -263,11 +260,11 @@ export class EmployerContracts implements OnInit {
     return `${now.getFullYear()}-${month}-${day}`;
   }
 
-  private combineLists(requests: Observable<Application[]>[]): Observable<Application[]> {
-    return requests.length
-      ? forkJoin(requests).pipe(map(items => items.flat()))
-      : of([]);
-  }
+  private combineLists(
+  requests: Observable<Application[]>[]
+): Observable<Application[]> {
+  return combineObservableLists(requests);
+}
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof HttpErrorResponse) {

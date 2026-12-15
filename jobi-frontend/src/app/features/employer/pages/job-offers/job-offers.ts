@@ -13,6 +13,7 @@ import {
 import { JobOfferService } from '../../../../core/services/job-offer.service';
 import { EmployerContextService } from '../../services/employer-context.service';
 import { ApplicationService } from '../../../../core/services/application.service';
+import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
 
 @Component({
   selector: 'app-employer-job-offers',
@@ -44,7 +45,7 @@ export class EmployerJobOffers implements OnInit {
   readonly hasApplications = signal(false);
   readonly checkingApplications = signal(false);
   readonly selectedEmploymentType = signal<EmploymentType | ''>('');
-    readonly editing = signal(false);
+  readonly editing = signal(false);
   readonly savingEdit = signal(false);
   readonly editError = signal('');
   readonly statusBusy = signal(false);
@@ -53,41 +54,57 @@ export class EmployerJobOffers implements OnInit {
   readonly deleting = signal(false);
   readonly deleteError = signal('');
 
-  readonly editForm = this.formBuilder.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]],
-    description: ['', [Validators.required, Validators.pattern(/\S/)]],
-    category: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
-    location: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
-    modality: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)]],
-    availability: ['', [Validators.maxLength(100)]],
-    salary: ['', [
-      Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      Validators.min(0.01),
-      Validators.max(99999999.99)
-    ]],
-    salaryType: ['', [Validators.maxLength(30)]],
-    deadline: ['']
-  });
+  private commonOfferFields() {
+    const fb = this.formBuilder.nonNullable;
+    return {
+      title: fb.control('', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]),
+      description: fb.control('', [Validators.required, Validators.pattern(/\S/)]),
+      category: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]),
+      location: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]),
+      modality: fb.control('', [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)]),
+      availability: fb.control('', [Validators.maxLength(100)]),
+      salary: fb.control('', [
+        Validators.pattern(/^\d+(\.\d{1,2})?$/),
+        Validators.min(0.01),
+        Validators.max(99999999.99)
+      ]),
+      salaryType: fb.control('', [Validators.maxLength(30)]),
+      deadline: fb.control('')
+    };
+  }
+
+  readonly editForm = this.formBuilder.nonNullable.group(
+    this.commonOfferFields()
+  );
 
   readonly form = this.formBuilder.nonNullable.group({
-    title: ['', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]],
-    description: ['', [Validators.required, Validators.pattern(/\S/)]],
-    category: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
-    location: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]],
-    modality: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)]],
+    ...this.commonOfferFields(),
     employmentType: this.formBuilder.nonNullable.control<EmploymentType | ''>(
       '',
       Validators.required
-    ),
-    availability: ['', [Validators.maxLength(100)]],
-    salary: ['', [
-      Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      Validators.min(0.01),
-      Validators.max(99999999.99)
-    ]],
-    salaryType: ['', [Validators.maxLength(30)]],
-    deadline: ['']
+    )
   });
+
+  private buildOfferData(values: ReturnType<EmployerJobOffers['editForm']['getRawValue']>): JobOfferUpdateRequest {
+    return {
+      title: values.title.trim(),
+      description: values.description.trim(),
+      category: values.category.trim(),
+      location: values.location.trim(),
+      modality: values.modality.trim(),
+      ...(values.availability.trim() ? { availability: values.availability.trim() } : {}),
+      ...(values.salary.trim() ? { salary: Number(values.salary) } : {}),
+      ...(values.salaryType.trim() ? { salaryType: values.salaryType.trim() } : {}),
+      ...(values.deadline ? { deadline: values.deadline } : {})
+    };
+  }
+
+  private applyUpdatedOffer(updated: EmployerJobOffer): void {
+    this.selectedOffer.set(updated);
+    this.offers.update(items =>
+      items.map(item => item.id === updated.id ? updated : item)
+    );
+  }
 
   ngOnInit(): void {
     const rawId = this.route.snapshot.paramMap.get('id');
@@ -192,17 +209,9 @@ export class EmployerJobOffers implements OnInit {
     }
 
     const request: JobOfferRequest = {
+      ...this.buildOfferData(values),
       employerId,
-      title: values.title.trim(),
-      description: values.description.trim(),
-      category: values.category.trim(),
-      location: values.location.trim(),
-      modality: values.modality.trim(),
-      employmentType: values.employmentType,
-      ...(values.availability.trim() ? { availability: values.availability.trim() } : {}),
-      ...(values.salary.trim() ? { salary: Number(values.salary) } : {}),
-      ...(values.salaryType.trim() ? { salaryType: values.salaryType.trim() } : {}),
-      ...(values.deadline ? { deadline: values.deadline } : {})
+      employmentType: values.employmentType
     };
 
     if (request.salary !== undefined && request.salary <= 0) {
@@ -227,7 +236,7 @@ export class EmployerJobOffers implements OnInit {
         this.success.set('La oferta se publicó correctamente.');
         this.saving.set(false);
       },
-        error: error => {
+      error: error => {
         this.formError.set(
           getApiErrorMessage(
             error,
@@ -262,11 +271,8 @@ export class EmployerJobOffers implements OnInit {
       employmentType
     ).subscribe({
       next: updated => {
-        this.selectedOffer.set(updated);
+        this.applyUpdatedOffer(updated);
         this.selectedEmploymentType.set(updated.employmentType ?? '');
-        this.offers.update(items =>
-          items.map(item => item.id === updated.id ? updated : item)
-        );
         this.success.set('El tipo de empleo se actualizó correctamente.');
         this.savingEmploymentType.set(false);
       },
@@ -283,7 +289,7 @@ export class EmployerJobOffers implements OnInit {
     });
   }
 
-    startEdit(): void {
+  startEdit(): void {
     const offer = this.selectedOffer();
     if (!offer || offer.status === 'CERRADA') {
       return;
@@ -322,26 +328,13 @@ export class EmployerJobOffers implements OnInit {
     }
 
     const values = this.editForm.getRawValue();
-    const request: JobOfferUpdateRequest = {
-      title: values.title.trim(),
-      description: values.description.trim(),
-      category: values.category.trim(),
-      location: values.location.trim(),
-      modality: values.modality.trim(),
-      ...(values.availability.trim() ? { availability: values.availability.trim() } : {}),
-      ...(values.salary.trim() ? { salary: Number(values.salary) } : {}),
-      ...(values.salaryType.trim() ? { salaryType: values.salaryType.trim() } : {}),
-      ...(values.deadline ? { deadline: values.deadline } : {})
-    };
+    const request = this.buildOfferData(values);
 
     this.editError.set('');
     this.savingEdit.set(true);
     this.jobOfferService.updateJobOffer(offer.id, request).subscribe({
       next: updated => {
-        this.selectedOffer.set(updated);
-        this.offers.update(items =>
-          items.map(item => item.id === updated.id ? updated : item)
-        );
+        this.applyUpdatedOffer(updated);
         this.editing.set(false);
         this.success.set('La oferta se actualizó correctamente.');
         this.savingEdit.set(false);
@@ -369,10 +362,7 @@ export class EmployerJobOffers implements OnInit {
     this.statusBusy.set(true);
     this.jobOfferService.updateStatus(offer.id, status).subscribe({
       next: updated => {
-        this.selectedOffer.set(updated);
-        this.offers.update(items =>
-          items.map(item => item.id === updated.id ? updated : item)
-        );
+        this.applyUpdatedOffer(updated);
         if (status === 'CERRADA') {
           this.editing.set(false);
         }
@@ -456,14 +446,11 @@ export class EmployerJobOffers implements OnInit {
       return 'Sin fecha límite';
     }
 
-    const value = new Date(`${date}T00:00:00`);
-    return Number.isNaN(value.getTime())
-      ? 'Fecha no disponible'
-      : new Intl.DateTimeFormat('es-PE', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
-        }).format(value);
+    return formatPeruvianDate(
+      new Date(`${date}T00:00:00`),
+      'Fecha no disponible',
+      'long'
+    );
   }
 
   cancelForm(): void {
