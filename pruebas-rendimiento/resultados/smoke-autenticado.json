@@ -1,0 +1,244 @@
+{
+    "root_group": {
+        "checks": {
+            "Usuario autenticado: HTTP 200": {
+                "path": "::Usuario autenticado: HTTP 200",
+                "id": "480f9e036bb199c92d8e12843dfd9045",
+                "passes": 24,
+                "fails": 0,
+                "name": "Usuario autenticado: HTTP 200"
+            },
+            "Usuario autenticado: tiempo menor o igual a 3 segundos": {
+                "id": "11ac4a4c3612329f5bad8dc518215d89",
+                "passes": 24,
+                "fails": 0,
+                "name": "Usuario autenticado: tiempo menor o igual a 3 segundos",
+                "path": "::Usuario autenticado: tiempo menor o igual a 3 segundos"
+            },
+            "Usuario autenticado: datos validos": {
+                "path": "::Usuario autenticado: datos validos",
+                "id": "1334a6a86c4c4778b39e82eac188d123",
+                "passes": 24,
+                "fails": 0,
+                "name": "Usuario autenticado: datos validos"
+            },
+            "Perfil profesional: HTTP 200": {
+                "passes": 24,
+                "fails": 0,
+                "name": "Perfil profesional: HTTP 200",
+                "path": "::Perfil profesional: HTTP 200",
+                "id": "87d3bc6613572672d5835f8aa011f431"
+            },
+            "Perfil profesional: tiempo menor o igual a 3 segundos": {
+                "name": "Perfil profesional: tiempo menor o igual a 3 segundos",
+                "path": "::Perfil profesional: tiempo menor o igual a 3 segundos",
+                "id": "40447f3eb142dea5286ef60b2886dd94",
+                "passes": 24,
+                "fails": 0
+            },
+            "Perfil profesional: datos validos": {
+                "name": "Perfil profesional: datos validos",
+                "path": "::Perfil profesional: datos validos",
+                "id": "ea4e9eb7299aace5aea39af5bbfcb679",
+                "passes": 24,
+                "fails": 0
+            },
+            "Mis postulaciones: HTTP 200": {
+                "name": "Mis postulaciones: HTTP 200",
+                "path": "::Mis postulaciones: HTTP 200",
+                "id": "5c3cbdbfafe9044bebcc31c8edf44101",
+                "passes": 24,
+                "fails": 0
+            },
+            "Mis postulaciones: tiempo menor o igual a 3 segundos": {
+                "id": "86b21ac1fe6a9047c7c77796835e0b49",
+                "passes": 24,
+                "fails": 0,
+                "name": "Mis postulaciones: tiempo menor o igual a 3 segundos",
+                "path": "::Mis postulaciones: tiempo menor o igual a 3 segundos"
+            },
+            "Mis postulaciones: datos validos": {
+                "name": "Mis postulaciones: datos validos",
+                "path": "::Mis postulaciones: datos validos",
+                "id": "d95843ed744b0564a1adf7c352aa7c79",
+                "passes": 24,
+                "fails": 0
+            },
+            "Mis contratos: HTTP 200": {
+                "name": "Mis contratos: HTTP 200",
+                "path": "::Mis contratos: HTTP 200",
+                "id": "7f0528e65588d5faba52adef7ddfbf70",
+                "passes": 24,
+                "fails": 0
+            },
+            "Mis contratos: tiempo menor o igual a 3 segundos": {
+                "path": "::Mis contratos: tiempo menor o igual a 3 segundos",
+                "id": "f1303dd421dc4752c280f605dc52377f",
+                "passes": 24,
+                "fails": 0,
+                "name": "Mis contratos: tiempo menor o igual a 3 segundos"
+            },
+            "Mis contratos: datos validos": {
+                "passes": 24,
+                "fails": 0,
+                "name": "Mis contratos: datos validos",
+                "path": "::Mis contratos: datos validos",
+                "id": "f8f8923f2f01c1b37df868d0191601d4"
+            },
+            "Ofertas activas: HTTP 200": {
+                "name": "Ofertas activas: HTTP 200",
+                "path": "::Ofertas activas: HTTP 200",
+                "id": "bbdb51152117cee36e711356b3e9b8ef",
+                "passes": 24,
+                "fails": 0
+            },
+            "Ofertas activas: tiempo menor o igual a 3 segundos": {
+                "name": "Ofertas activas: tiempo menor o igual a 3 segundos",
+                "path": "::Ofertas activas: tiempo menor o igual a 3 segundos",
+                "id": "7bcc1f8383f57e709427b2949d98e942",
+                "passes": 24,
+                "fails": 0
+            },
+            "Ofertas activas: datos validos": {
+                "passes": 24,
+                "fails": 0,
+                "name": "Ofertas activas: datos validos",
+                "path": "::Ofertas activas: datos validos",
+                "id": "b4c7c90d4d946ef9817646d7daecb7fc"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    },
+    "metrics": {
+        "data_sent": {
+            "rate": 1099.684971363001,
+            "count": 34008
+        },
+        "data_received": {
+            "count": 209995,
+            "rate": 6790.412419471108
+        },
+        "http_req_sending": {
+            "p(95)": 0,
+            "p(99)": 0.5412,
+            "avg": 0.020685,
+            "min": 0,
+            "med": 0,
+            "max": 0.9178,
+            "p(90)": 0
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0
+        },
+        "iteration_duration": {
+            "p(90)": 1563.2004499999998,
+            "p(95)": 1727.0376449999999,
+            "p(99)": 1879.506107,
+            "avg": 1288.2618708333337,
+            "min": 1086.8172,
+            "med": 1226.08965,
+            "max": 1919.7283
+        },
+        "http_req_blocked": {
+            "med": 0,
+            "max": 14.289,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 6.944716000000016,
+            "avg": 0.20130416666666665,
+            "min": 0
+        },
+        "http_req_connecting": {
+            "max": 1.0288,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.42233400000000115,
+            "avg": 0.012918333333333332,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_waiting": {
+            "p(99)": 266.80154100000004,
+            "avg": 51.61467583333332,
+            "min": 9.7807,
+            "med": 29.72735,
+            "max": 457.5669,
+            "p(90)": 133.56436000000002,
+            "p(95)": 154.40993999999998
+        },
+        "http_req_receiving": {
+            "max": 18.4425,
+            "p(90)": 1.9659,
+            "p(95)": 4.560264999999998,
+            "p(99)": 11.76199500000001,
+            "avg": 0.9322033333333334,
+            "min": 0,
+            "med": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 10.4726,
+            "med": 30.99845,
+            "max": 457.5669,
+            "p(90)": 133.56436000000002,
+            "p(95)": 154.40993999999998,
+            "p(99)": 266.80154100000004,
+            "avg": 52.56756416666666
+        },
+        "vus_max": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        },
+        "http_req_duration": {
+            "avg": 52.56756416666666,
+            "min": 10.4726,
+            "med": 30.99845,
+            "max": 457.5669,
+            "p(90)": 133.56436000000002,
+            "p(95)": 154.40993999999998,
+            "p(99)": 266.80154100000004,
+            "thresholds": {
+                "p(95)<=3000": false,
+                "max<=3000": false
+            }
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 120,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "http_reqs": {
+            "count": 120,
+            "rate": 3.8803280570324667
+        },
+        "checks": {
+            "passes": 360,
+            "fails": 0,
+            "thresholds": {
+                "rate==1": false
+            },
+            "value": 1
+        },
+        "iterations": {
+            "count": 24,
+            "rate": 0.7760656114064933
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        }
+    }
+}
