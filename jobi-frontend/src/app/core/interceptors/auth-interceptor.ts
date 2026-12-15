@@ -43,7 +43,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         authService.getToken() === token
       ) {
         authService.logout();
-        router.navigate(['/login']);
+        void router.navigate(['/login']);
       }
 
       return throwError(() => error);
