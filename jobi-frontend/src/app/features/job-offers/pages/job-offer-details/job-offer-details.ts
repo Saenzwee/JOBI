@@ -141,7 +141,7 @@ export class JobOfferDetails implements OnInit {
   }
 
   signIn(): void {
-    this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
   }
 
   openModal(): void {
