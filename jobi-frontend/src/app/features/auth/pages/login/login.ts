@@ -94,7 +94,7 @@ export class Login {
           !returnUrl.includes('\\')
         ) {
 
-          this.router.navigateByUrl(returnUrl);
+          void this.router.navigateByUrl(returnUrl);
 
         } else {
 
