@@ -235,8 +235,16 @@
               }
 
               @if(application.employmentType === 'FORMAL' && application.status === 'PENDIENTE') {
-                <input #cvReplacement type="file" accept=".pdf,application/pdf" hidden
-                  (change)="replaceCv(application, $event)">
+                <label [attr.for]="'cv-replacement-' + application.id" hidden>
+  Seleccionar archivo CV en formato PDF
+</label>
+
+<input #cvReplacement
+  [id]="'cv-replacement-' + application.id"
+  type="file"
+  accept=".pdf,application/pdf"
+  hidden
+  (change)="replaceCv(application, $event)">
                 <button type="button" class="btn-outline"
                   [disabled]="replacingCvId() === application.id"
                   (click)="cvReplacement.click()">
