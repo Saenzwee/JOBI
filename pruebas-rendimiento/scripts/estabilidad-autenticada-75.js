@@ -1,0 +1,30 @@
+
+import flujoTrabajador, {
+    options as opcionesBase
+} from './flujo-autenticado.js';
+
+export const options = {
+    ...opcionesBase,
+
+    scenarios: {
+        estabilidad_autenticada: {
+            executor: 'ramping-vus',
+            startVUs: 0,
+
+            stages: [
+                { duration: '30s', target: 25 },
+                { duration: '30s', target: 50 },
+                { duration: '30s', target: 75 },
+                { duration: '5m', target: 75 },
+                { duration: '30s', target: 0 }
+            ],
+
+            gracefulRampDown: '30s',
+            gracefulStop: '30s'
+        }
+    }
+};
+
+export default function () {
+    flujoTrabajador();
+}
