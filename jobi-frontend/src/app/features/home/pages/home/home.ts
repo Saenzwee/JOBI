@@ -230,7 +230,7 @@ export class HomePage implements OnInit {
     this.logoutConfirmationOpen.set(false);
     this.authService.logout();
     this.closeUserMenu();
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
 
   }
 
