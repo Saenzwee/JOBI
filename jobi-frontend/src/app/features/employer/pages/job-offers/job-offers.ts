@@ -407,7 +407,7 @@ export class EmployerJobOffers implements OnInit {
     this.deleting.set(true);
     this.jobOfferService.deleteJobOffer(offer.id).subscribe({
       next: () => {
-        this.router.navigate(['/employer/job-offers']);
+        void this.router.navigate(['/employer/job-offers']);
       },
       error: error => {
         this.deleteError.set(
