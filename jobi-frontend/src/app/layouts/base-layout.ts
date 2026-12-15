@@ -1,3 +1,4 @@
+
 import {
   Directive,
   HostListener,
@@ -9,6 +10,18 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 
+export interface LayoutConfig {
+  role: 'admin' | 'employer' | 'worker';
+  workspaceTitle: string;
+  roleName: string;
+  navigationLabel: string;
+  breadcrumbTitle: string;
+  accountTitle: string;
+  showNotifications: boolean;
+  profileRoute?: string;
+  profileLabel?: string;
+}
+
 @Directive()
 export abstract class BaseLayout {
 
@@ -17,6 +30,8 @@ export abstract class BaseLayout {
 
   protected abstract readonly defaultName: string;
   protected abstract readonly defaultInitial: string;
+
+  abstract readonly layoutConfig: LayoutConfig;
 
   readonly sidebarCollapsed = signal(false);
   readonly mobileMenuOpen = signal(false);
@@ -86,6 +101,14 @@ export abstract class BaseLayout {
   protected navigateToProfile(route: string): void {
     this.closeUserMenu();
     void this.router.navigate([route]);
+  }
+
+  goToMyProfile(): void {
+    const route = this.layoutConfig.profileRoute;
+
+    if (route) {
+      this.navigateToProfile(route);
+    }
   }
 
   requestLogout(): void {

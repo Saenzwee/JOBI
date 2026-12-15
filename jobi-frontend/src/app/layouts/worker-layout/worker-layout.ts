@@ -1,3 +1,4 @@
+
 import { Component } from '@angular/core';
 
 import {
@@ -7,7 +8,7 @@ import {
 } from '@angular/router';
 
 import { LogoutConfirmation } from '../../shared/components/logout-confirmation/logout-confirmation';
-import { BaseLayout } from '../base-layout';
+import { BaseLayout, LayoutConfig } from '../base-layout';
 
 @Component({
   selector: 'app-worker-layout',
@@ -18,13 +19,25 @@ import { BaseLayout } from '../base-layout';
     RouterOutlet,
     LogoutConfirmation
   ],
-  templateUrl: './worker-layout.html',
+  templateUrl: '../workspace-layout.html',
   styleUrl: './worker-layout.css'
 })
 export class WorkerLayout extends BaseLayout {
 
   protected readonly defaultName = 'Usuario';
   protected readonly defaultInitial = 'U';
+
+  readonly layoutConfig: LayoutConfig = {
+    role: 'worker',
+    workspaceTitle: 'Espacio de trabajo',
+    roleName: 'Trabajador',
+    navigationLabel: 'Menú del trabajador',
+    breadcrumbTitle: 'Mi espacio de trabajo',
+    accountTitle: 'Mi cuenta',
+    showNotifications: true,
+    profileRoute: '/worker/profile',
+    profileLabel: 'Mi perfil profesional'
+  };
 
   readonly menuItems = [
     {
@@ -53,8 +66,4 @@ export class WorkerLayout extends BaseLayout {
       route: '/worker/contracts'
     }
   ];
-
-  goToMyProfile(): void {
-    this.navigateToProfile('/worker/profile');
-  }
 }
