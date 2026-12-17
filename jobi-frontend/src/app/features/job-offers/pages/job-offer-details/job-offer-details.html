@@ -663,14 +663,24 @@
               <label for="skillsSummary">Habilidades <span>(opcional)</span></label>
               <textarea id="skillsSummary" name="skillsSummary" rows="3" maxlength="1000"
                 [ngModel]="skillsSummary()" (ngModelChange)="skillsSummary.set($event)"
-                [disabled]="submitting()"></textarea>
+                [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().skills"
+                [attr.aria-describedby]="fieldErrors().skills ? 'skillsSummary-error' : null"></textarea>
+              @if(fieldErrors().skills) {
+                <small id="skillsSummary-error" class="field-validation">{{ fieldErrors().skills }}</small>
+              }
             </div>
 
             <div class="form-group">
               <label for="professionalExperience">Experiencia profesional <span>(opcional)</span></label>
               <textarea id="professionalExperience" name="professionalExperience" rows="4" maxlength="2000"
                 [ngModel]="experienceSummary()" (ngModelChange)="experienceSummary.set($event)"
-                [disabled]="submitting()"></textarea>
+                [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().experience"
+                [attr.aria-describedby]="fieldErrors().experience ? 'professionalExperience-error' : null"></textarea>
+              @if(fieldErrors().experience) {
+                <small id="professionalExperience-error" class="field-validation">{{ fieldErrors().experience }}</small>
+              }
             </div>
 
           } @else {
@@ -679,24 +689,39 @@
               <label for="informalSkills">Habilidades <span>(opcional)</span></label>
               <textarea id="informalSkills" name="informalSkills" rows="3" maxlength="1000"
                 [ngModel]="skillsSummary()" (ngModelChange)="skillsSummary.set($event)"
-                [disabled]="submitting()"></textarea>
+                [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().skills"
+                [attr.aria-describedby]="fieldErrors().skills ? 'informalSkills-error' : null"></textarea>
+              @if(fieldErrors().skills) {
+                <small id="informalSkills-error" class="field-validation">{{ fieldErrors().skills }}</small>
+              }
             </div>
 
             <div class="form-group">
               <label for="practicalExperience">Experiencia práctica <span>(opcional)</span></label>
               <textarea id="practicalExperience" name="practicalExperience" rows="4" maxlength="2000"
                 [ngModel]="experienceSummary()" (ngModelChange)="experienceSummary.set($event)"
-                [disabled]="submitting()"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="availabilitySummary">Disponibilidad <span>(opcional)</span></label>
-              <input id="availabilitySummary" name="availabilitySummary" maxlength="100"
-                [ngModel]="availabilitySummary()" (ngModelChange)="availabilitySummary.set($event)"
-                [disabled]="submitting()">
+                [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().experience"
+                [attr.aria-describedby]="fieldErrors().experience ? 'practicalExperience-error' : null"></textarea>
+              @if(fieldErrors().experience) {
+                <small id="practicalExperience-error" class="field-validation">{{ fieldErrors().experience }}</small>
+              }
             </div>
 
           }
+
+          <div class="form-group">
+            <label for="availabilitySummary">Disponibilidad <span>(opcional)</span></label>
+            <input id="availabilitySummary" name="availabilitySummary" maxlength="100"
+              [ngModel]="availabilitySummary()" (ngModelChange)="availabilitySummary.set($event)"
+              [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().availability"
+                [attr.aria-describedby]="fieldErrors().availability ? 'availabilitySummary-error' : null">
+              @if(fieldErrors().availability) {
+                <small id="availabilitySummary-error" class="field-validation">{{ fieldErrors().availability }}</small>
+              }
+          </div>
 
           <div class="form-group">
 
@@ -721,9 +746,12 @@
               placeholder="Hola, estoy interesado en esta oportunidad laboral. Cuento con experiencia en..."
               [ngModel]="message()"
               (ngModelChange)="message.set($event)"
-              [disabled]="submitting()">
-
-            </textarea>
+              [disabled]="submitting()"
+                [attr.aria-invalid]="!!fieldErrors().message"
+                [attr.aria-describedby]="fieldErrors().message ? 'message-error' : null"></textarea>
+              @if(fieldErrors().message) {
+                <small id="message-error" class="field-validation">{{ fieldErrors().message }}</small>
+              }
 
             <div class="character-counter">
               {{ message().length }} / 2000 caracteres

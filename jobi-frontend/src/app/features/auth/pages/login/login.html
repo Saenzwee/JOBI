@@ -40,6 +40,9 @@
               formControlName="email"
               placeholder="correo@ejemplo.com"
               autocomplete="email"
+              maxlength="150"
+              [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+              [attr.aria-describedby]="form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null"
               [class.input-error]="
                 form.controls.email.invalid &&
                 form.controls.email.touched
@@ -50,14 +53,14 @@
           @if(form.controls.email.touched) {
 
             @if(form.controls.email.hasError('required')) {
-              <small class="validation-error">
+              <small id="email-error" class="validation-error">
                 El correo electrónico es obligatorio.
               </small>
             }
 
-            @else if(form.controls.email.hasError('email')) {
-              <small class="validation-error">
-                Ingresa un correo electrónico válido.
+            @else if(form.controls.email.invalid) {
+              <small id="email-error" class="validation-error">
+                Ingresa un correo válido, máximo 150 caracteres y sin espacios en los extremos.
               </small>
             }
 
@@ -81,6 +84,8 @@
               formControlName="password"
               placeholder="Ingresa tu contraseña"
               autocomplete="current-password"
+              [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+              [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
               [class.input-error]="
                 form.controls.password.invalid &&
                 form.controls.password.touched
@@ -135,11 +140,17 @@
 
           @if (
             form.controls.password.touched &&
-            form.controls.password.hasError('required')
+            form.controls.password.invalid
           ) {
 
-            <small class="validation-error">
-              La contraseña es obligatoria.
+            <small id="password-error" class="validation-error">
+              @if(form.controls.password.hasError('required')) {
+                La contraseña es obligatoria.
+              } @else if(form.controls.password.hasError('blankPassword')) {
+                La contraseña no puede contener solo espacios.
+              } @else {
+                La contraseña no puede superar los 72 bytes.
+              }
             </small>
 
           }

@@ -17,6 +17,7 @@ import {
 } from '../../../../core/models/job-offer.model';
 import { JobOfferService } from '../../../../core/services/job-offer.service';
 import { getNameInitials } from '../../../../shared/utils/text-utils';
+import { isSalaryBound } from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-job-search',
@@ -45,8 +46,8 @@ export class JobSearch implements OnInit {
     signal<EmploymentType | 'TODAS' | 'SIN_CLASIFICAR'>('TODAS');
   readonly modality = signal('');
   readonly availability = signal('');
-  readonly minimumSalary = signal<number | null>(null);
-  readonly maximumSalary = signal<number | null>(null);
+  readonly minimumSalary = signal<number | string | null>(null);
+  readonly maximumSalary = signal<number | string | null>(null);
   readonly salaryType = signal('');
   readonly sortOrder = signal('recent');
   private latestSearchRequest = 0;
@@ -86,6 +87,37 @@ export class JobSearch implements OnInit {
     )
   );
 
+  readonly minimumSalaryAmount = computed(() => this.salaryBoundValue(this.minimumSalary()));
+  readonly maximumSalaryAmount = computed(() => this.salaryBoundValue(this.maximumSalary()));
+
+  readonly salaryRangeError = computed(() => {
+    if (!isSalaryBound(this.minimumSalary()) || !isSalaryBound(this.maximumSalary())) {
+      return 'Ingresa salarios entre 0 y 99 999 999,99, con hasta dos decimales separados por un punto.';
+    }
+    const min = this.minimumSalaryAmount();
+    const max = this.maximumSalaryAmount();
+    return min !== null && max !== null && min > max
+      ? 'El salario mínimo no puede superar al salario máximo.'
+      : '';
+  });
+
+  readonly textFilterError = computed(() => {
+    const fields = [
+      { label: 'La palabra clave', value: this.searchTerm().trim(), max: 150 },
+      { label: 'La ubicación', value: this.location().trim(), max: 100 },
+      { label: 'La categoría', value: this.category(), max: 100 },
+      { label: 'La modalidad', value: this.modality(), max: 30 },
+      { label: 'La disponibilidad', value: this.availability(), max: 100 },
+      { label: 'El tipo de remuneración', value: this.salaryType(), max: 30 }
+    ];
+    const invalid = fields.find(field => field.value.length > field.max);
+    return invalid ? `${invalid.label} no puede superar los ${invalid.max} caracteres.` : '';
+  });
+
+  private salaryBoundValue(value: number | string | null): number | null {
+    return value === null || value === '' || !isSalaryBound(value) ? null : Number(value);
+  }
+
   readonly activeFilters = computed(() => {
 
     return [
@@ -96,8 +128,8 @@ export class JobSearch implements OnInit {
       this.modality(),
       this.availability(),
       this.salaryType(),
-      (this.minimumSalary() ?? 0) > 0,
-      (this.maximumSalary() ?? 0) > 0
+      (this.minimumSalaryAmount() ?? 0) > 0,
+      (this.maximumSalaryAmount() ?? 0) > 0
     ].filter(Boolean).length;
 
   });
@@ -245,29 +277,18 @@ export class JobSearch implements OnInit {
     this.searchJobOffers();
   }
 
-  changeMinimumSalary(value: number | null): void {
-
-    this.minimumSalary.set(
-      value === null
-        ? null
-        : Math.max(0, value)
-    );
-
+  changeMinimumSalary(value: number | string | null): void {
+    this.minimumSalary.set(value === '' ? null : value);
     this.resetPage();
-    if (value === null) {
+    if (this.minimumSalary() === null) {
       this.searchJobOffers();
     }
-
   }
 
-  changeMaximumSalary(value: number | null): void {
-    this.maximumSalary.set(
-      value === null
-        ? null
-        : Math.max(0, value)
-    );
+  changeMaximumSalary(value: number | string | null): void {
+    this.maximumSalary.set(value === '' ? null : value);
     this.resetPage();
-    if (value === null) {
+    if (this.maximumSalary() === null) {
       this.searchJobOffers();
     }
   }
@@ -282,9 +303,16 @@ export class JobSearch implements OnInit {
     this.searchTerm.update(value => value.trim());
     this.location.update(value => value.trim());
     this.resetPage();
-    this.loading.set(true);
     this.error.set('');
 
+    if (this.textFilterError() || this.salaryRangeError()) {
+      // No enviar filtros inválidos ni aplicar respuestas pendientes a ellos.
+      this.latestSearchRequest++;
+      this.loading.set(false);
+      return;
+    }
+
+    this.loading.set(true);
     const employmentType = this.employmentType();
     const filters: JobOfferSearchParams = {
       keyword: this.searchTerm(),
@@ -300,8 +328,8 @@ export class JobSearch implements OnInit {
         : undefined,
       availability: this.availability(),
       salaryType: this.salaryType(),
-      minSalary: this.minimumSalary() ?? undefined,
-      maxSalary: this.maximumSalary() ?? undefined
+      minSalary: this.minimumSalaryAmount() ?? undefined,
+      maxSalary: this.maximumSalaryAmount() ?? undefined
     };
     const requestId = ++this.latestSearchRequest;
 

@@ -58,22 +58,37 @@ export function passwordsMatch(control: AbstractControl): ValidationErrors | nul
     : { passwordsDoNotMatch: true };
 }
 
-/** Valida un importe opcional positivo, con hasta 8 enteros y 2 decimales. */
-export function moneyAmount(control: AbstractControl): ValidationErrors | null {
-  const value: unknown = control.value;
-  if (value === null || value === undefined || value === '') return null;
-
-  if (typeof value !== 'string' && typeof value !== 'number') {
-    return { moneyAmount: true };
-  }
+/** Un importe monetario admite hasta 8 enteros y 2 decimales. */
+function isMoneyValue(value: unknown, allowZero: boolean): boolean {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value !== 'string' && typeof value !== 'number') return false;
 
   const text = String(value);
   return text === text.trim()
     && /^[0-9]{1,8}(\.[0-9]{1,2})?$/.test(text)
-    && Number(text) >= 0.01
-    && Number(text) <= 99999999.99
-    ? null
-    : { moneyAmount: true };
+    && Number(text) >= (allowZero ? 0 : 0.01)
+    && Number(text) <= 99999999.99;
+}
+
+/** Valida un importe opcional estrictamente positivo. */
+export function moneyAmount(control: AbstractControl): ValidationErrors | null {
+  return isMoneyValue(control.value, false) ? null : { moneyAmount: true };
+}
+
+/** En filtros salariales, cero es un límite válido. */
+export function isSalaryBound(value: unknown): boolean {
+  return isMoneyValue(value, true);
+}
+
+/** Comprueba los metadatos del CV. El servidor verifica su contenido PDF. */
+export function cvFileError(file: File): string {
+  if (file.size > 5 * 1024 * 1024) return 'El CV no puede superar los 5 MiB.';
+  if (file.size === 0) return 'El CV no puede estar vacío.';
+  if (!file.name.toLowerCase().endsWith('.pdf')
+      || (file.type && file.type !== 'application/pdf')) {
+    return 'Adjunta un archivo PDF válido.';
+  }
+  return '';
 }
 
 /** Fecha local en formato YYYY-MM-DD, sin convertir el día a UTC. */

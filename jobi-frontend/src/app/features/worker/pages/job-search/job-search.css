@@ -1149,3 +1149,23 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+.filter-validation {
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 4px 0 12px;
+}
+.salary-input:has([aria-invalid="true"]) {
+  border-color: #dc2626;
+}
+.search-validation {
+  color: #991b1b;
+  background: #fef2f2;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.search-field:has([aria-invalid="true"]) {
+  outline: 1px solid #dc2626;
+}

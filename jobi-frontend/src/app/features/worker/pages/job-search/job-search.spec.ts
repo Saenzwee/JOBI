@@ -534,10 +534,10 @@ describe('JobSearch', () => {
     [100, 100],
     [1500, 1500],
     [1500.50, 1500.50],
-    [-1, 0],
-    [-500, 0]
+    [-1, -1],
+    [-500, -500]
   ])(
-    'should normalize minimum salary %s',
+    'should retain the entered minimum salary %s',
     (value, expected) => {
 
       component.currentPage.set(3);
@@ -576,10 +576,10 @@ describe('JobSearch', () => {
     [1000, 1000],
     [5000, 5000],
     [5000.75, 5000.75],
-    [-1, 0],
-    [-1000, 0]
+    [-1, -1],
+    [-1000, -1000]
   ])(
-    'should normalize maximum salary %s',
+    'should retain the entered maximum salary %s',
     (value, expected) => {
 
       component.currentPage.set(3);
@@ -635,6 +635,61 @@ describe('JobSearch', () => {
         maxSalary: 0
       })
     );
+  });
+
+  it.each([-1, Infinity, NaN, '1e3', '100.001', '100000000', ' 100', '100 ', '100,50', 'abc'])(
+    'should block invalid salary values in both bounds %s', value => {
+      component.changeMinimumSalary(value);
+      component.searchJobOffers();
+      expect(component.salaryRangeError()).not.toBe('');
+      expect(searchJobOffers).not.toHaveBeenCalled();
+      component.minimumSalary.set(null);
+      component.changeMaximumSalary(value);
+      component.searchJobOffers();
+      expect(component.salaryRangeError()).not.toBe('');
+      expect(searchJobOffers).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should prevent inverted salary ranges and allow a correction', () => {
+    component.changeMinimumSalary('5000.00');
+    component.changeMaximumSalary('1000.00');
+    component.searchJobOffers();
+    expect(component.salaryRangeError()).toContain('mínimo no puede superar');
+    expect(searchJobOffers).not.toHaveBeenCalled();
+    component.changeMaximumSalary('5000.50');
+    component.searchJobOffers();
+    expect(component.salaryRangeError()).toBe('');
+    expect(searchJobOffers).toHaveBeenCalledWith(
+      expect.objectContaining({ minSalary: 5000, maxSalary: 5000.5 })
+    );
+  });
+
+  it('should accept equal limits and zero expressed as text', () => {
+    component.changeMinimumSalary('0.00');
+    component.changeMaximumSalary('0');
+    component.searchJobOffers();
+    expect(searchJobOffers).toHaveBeenCalledWith(
+      expect.objectContaining({ minSalary: 0, maxSalary: 0 })
+    );
+  });
+
+  it.each([
+    { field: 'searchTerm', max: 150 },
+    { field: 'location', max: 100 },
+    { field: 'category', max: 100 },
+    { field: 'modality', max: 30 },
+    { field: 'availability', max: 100 },
+    { field: 'salaryType', max: 30 }
+  ] as const)('should reject oversized search filter $field', ({ field, max }) => {
+    component[field].set('a'.repeat(max + 1));
+    component.searchJobOffers();
+    expect(component.textFilterError()).toContain(String(max));
+    expect(searchJobOffers).not.toHaveBeenCalled();
+    component[field].set('a'.repeat(max));
+    component.searchJobOffers();
+    expect(component.textFilterError()).toBe('');
+    expect(searchJobOffers).toHaveBeenCalledTimes(1);
   });
 
   // ==========================================
@@ -1660,6 +1715,31 @@ describe('JobSearch', () => {
     expect(query('.search-form')).not.toBeNull();
     expect(query('.filters-sidebar')).not.toBeNull();
     expect(query('.results-section')).not.toBeNull();
+  });
+
+  it('should display a salary validation error from the actual input and allow correction', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = query('input[aria-label="Salario mínimo"]') as HTMLInputElement;
+    searchJobOffers.mockClear();
+    expect(input.inputMode).toBe('decimal');
+    input.value = '-50';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(text('#salary-range-error')).toContain('Ingresa salarios');
+    expect(searchJobOffers).not.toHaveBeenCalled();
+
+    input.value = '100.50';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+    expect(query('#salary-range-error')).toBeNull();
+    expect(searchJobOffers).toHaveBeenCalledWith(
+      expect.objectContaining({ minSalary: 100.5 })
+    );
   });
 
   it('should render dashboard navigation link', () => {

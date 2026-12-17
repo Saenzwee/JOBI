@@ -13,6 +13,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { WorkerProfileService } from '../../../../core/services/worker-profile.service';
 import { WorkerProfile } from '../../../../core/models/worker-profile.model';
 import { getNameInitials } from '../../../../shared/utils/text-utils';
+import { cvFileError } from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-job-offer-details',
@@ -51,6 +52,19 @@ export class JobOfferDetails implements OnInit {
   readonly isAuthenticated = this.authService.isAuthenticated;
   readonly esTrabajador = computed(() => this.authService.hasRole('TRABAJADOR'));
   readonly remainingCharacters = computed(() => 2000 - this.message().length);
+  readonly fieldErrors = computed(() => ({
+    message: this.optionalTextError(this.message(), 2000, 'El mensaje'),
+    skills: this.optionalTextError(this.skillsSummary(), 1000, 'Las habilidades'),
+    experience: this.optionalTextError(this.experienceSummary(), 2000, 'La experiencia'),
+    availability: this.optionalTextError(this.availabilitySummary(), 100, 'La disponibilidad')
+  }));
+
+  private optionalTextError(value: string, max: number, label: string): string {
+    if (value.length > max) return `${label} no ${label === 'Las habilidades' ? 'pueden' : 'puede'} superar los ${max} caracteres.`;
+    if (value !== value.trim()) return 'No ingreses espacios al inicio ni al final.';
+    return '';
+  }
+
   readonly canApply = computed(() => {
     const jobOffer = this.jobOffer();
     return jobOffer !== null && jobOffer.employmentType !== null
@@ -173,18 +187,11 @@ export class JobOfferDetails implements OnInit {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    const validationError = cvFileError(file);
+    if (validationError) {
       this.cvFile.set(null);
       input.value = '';
-      this.applicationError.set('El CV no puede superar los 5 MiB.');
-      return;
-    }
-
-    if (!file.name.toLowerCase().endsWith('.pdf')
-        || (file.type && file.type !== 'application/pdf')) {
-      this.cvFile.set(null);
-      input.value = '';
-      this.applicationError.set('Adjunta un archivo PDF válido.');
+      this.applicationError.set(validationError);
       return;
     }
 
@@ -195,12 +202,18 @@ export class JobOfferDetails implements OnInit {
     const jobOffer = this.jobOffer();
     const version = this.jobOfferVersion;
     if (!jobOffer || !this.canApply() || !this.modalOpen()) return;
-    if (jobOffer.employmentType === 'FORMAL' && !this.cvFile()) {
-      this.applicationError.set('Adjunta tu CV en formato PDF para continuar.');
-      return;
+    const cv = this.cvFile();
+    if (jobOffer.employmentType === 'FORMAL') {
+      const cvError = cv ? cvFileError(cv) : 'Adjunta tu CV en formato PDF para continuar.';
+      if (cvError) {
+        this.applicationError.set(cvError);
+        return;
+      }
     }
-    if (this.message().length > 2000) {
-      this.applicationError.set('El mensaje no puede superar los 2000 caracteres.');
+
+    const invalidField = Object.values(this.fieldErrors()).find(Boolean);
+    if (invalidField) {
+      this.applicationError.set(invalidField);
       return;
     }
     this.submitting.set(true);

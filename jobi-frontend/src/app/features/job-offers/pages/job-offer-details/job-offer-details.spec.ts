@@ -1541,25 +1541,56 @@ describe('JobOfferDetails', () => {
       }, file);
   });
 
-  it('should trim application information before submission', () => {
+  const optionalFields = [
+    { name: 'message', max: 2000 },
+    { name: 'skillsSummary', max: 1000 },
+    { name: 'experienceSummary', max: 2000 },
+    { name: 'availabilitySummary', max: 100 }
+  ] as const;
 
+  it.each(optionalFields)('should reject edge whitespace in $name for both employment types', ({ name }) => {
+    for (const offer of [formalOffer, informalOffer]) {
+      for (const value of [' Texto', 'Texto ', '   ']) {
+        prepareApplication(offer);
+        component[name].set(value);
+        component.submitApplication();
+        expect(component.applicationError()).toContain('espacios');
+        expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it.each(optionalFields)('should enforce the maximum length of $name', ({ name, max }) => {
     prepareApplication();
-
-    component.message.set('  Estoy interesado  ');
-    component.skillsSummary.set('  Java  ');
-    component.experienceSummary.set('  Dos años  ');
-    component.availabilitySummary.set('  Tiempo completo  ');
-
+    component[name].set('a'.repeat(max + 1));
     component.submitApplication();
+    expect(component.applicationError()).toContain(String(max));
+    expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
+    component[name].set('a'.repeat(max));
+    component.submitApplication();
+    expect(applicationServiceMock.createApplication).toHaveBeenCalledTimes(1);
+  });
 
-    expect(applicationServiceMock.createApplication)
-      .toHaveBeenCalledWith({
-        jobOfferId: 1,
-        message: 'Estoy interesado',
-        skills: 'Java',
-        experience: 'Dos años',
-        availability: 'Tiempo completo'
-      }, expect.any(File));
+  it('should reject an empty CV at selection and before sending', () => {
+    prepareApplication();
+    const file = createPdf('cv.pdf', 0);
+    const { input, event } = createFileEvent(file);
+    component.onCvSelected(event);
+    expect(component.cvFile()).toBeNull();
+    expect(component.applicationError()).toBe('El CV no puede estar vacío.');
+    expect(input.value).toBe('');
+    component.cvFile.set(file);
+    component.submitApplication();
+    expect(component.applicationError()).toBe('El CV no puede estar vacío.');
+    expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
+  });
+
+  it('should reject an invalid CV even if assigned without using the file selector', () => {
+    prepareApplication();
+    component.cvFile.set(createPdf('cv.exe', 100, 'application/pdf'));
+    component.submitApplication();
+    expect(component.applicationError()).toBe('Adjunta un archivo PDF válido.');
+    expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
   });
 
   it('should store the registered application', () => {

@@ -13,6 +13,7 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
+import { noEdgeWhitespace, nonBlankPassword, passwordMaxBytes } from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-login',
@@ -39,14 +40,18 @@ export class Login {
       '',
       [
         Validators.required,
-        Validators.email
+        Validators.email,
+        Validators.maxLength(150),
+        noEdgeWhitespace
       ]
     ],
 
     password: [
       '',
       [
-        Validators.required
+        Validators.required,
+        nonBlankPassword,
+        passwordMaxBytes
       ]
     ]
 

@@ -1475,6 +1475,23 @@ describe('WorkerApplications', () => {
 
   const maxSize = 5 * 1024 * 1024;
 
+  it('should reject an empty replacement CV', () => {
+    const { input, event } = createFileEvent(createPdf('cv.pdf', 0));
+    component.replaceCv(pendingApplication, event);
+    expect(component.cvError()).toBe('El CV no puede estar vacío.');
+    expect(input.value).toBe('');
+    expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
+  });
+
+  it('should prevent another replacement while a CV is being uploaded', () => {
+    const { input, event } = createFileEvent(createPdf());
+    component.replacingCvId.set(pendingApplication.id);
+    component.replaceCv(pendingApplication, event);
+    expect(input.value).toBe('');
+    expect(component.replacingCvId()).toBe(pendingApplication.id);
+    expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
+  });
+
   it('should reject a CV exceeding 5 MiB', () => {
 
     const file = createPdf(

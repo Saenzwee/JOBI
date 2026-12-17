@@ -61,6 +61,8 @@
           <input
             type="search"
             name="busqueda"
+            maxlength="150"
+            [attr.aria-invalid]="searchTerm().trim().length > 150"
             aria-label="Buscar empleo"
             placeholder="Cargo, profesión o empresa"
             [ngModel]="searchTerm()"
@@ -79,6 +81,8 @@
           <input
             type="text"
             name="location"
+            maxlength="100"
+            [attr.aria-invalid]="location().trim().length > 100"
             aria-label="Ubicación"
             placeholder="Ciudad o ubicación"
             list="ubicaciones-list"
@@ -108,6 +112,9 @@
         </button>
 
       </form>
+      @if(textFilterError()) {
+        <p class="search-validation" role="alert">{{ textFilterError() }}</p>
+      }
 
       <div class="banner-info">
 
@@ -333,10 +340,11 @@
           <span>S/</span>
 
           <input
-            type="number"
+            type="text"
+            inputmode="decimal"
             aria-label="Salario mínimo"
-            min="0"
-            step="100"
+            [attr.aria-invalid]="!!salaryRangeError()"
+            [attr.aria-describedby]="salaryRangeError() ? 'salary-range-error' : null"
             placeholder="0.00"
             [ngModel]="minimumSalary()"
               (ngModelChange)="changeMinimumSalary($event)"
@@ -360,10 +368,11 @@
           <span>S/</span>
 
           <input
-            type="number"
+            type="text"
+            inputmode="decimal"
             aria-label="Salario máximo"
-            min="0"
-            step="100"
+            [attr.aria-invalid]="!!salaryRangeError()"
+            [attr.aria-describedby]="salaryRangeError() ? 'salary-range-error' : null"
             placeholder="Sin límite"
             [ngModel]="maximumSalary()"
             (ngModelChange)="changeMaximumSalary($event)"
@@ -372,6 +381,10 @@
         </div>
 
       </div>
+
+      @if(salaryRangeError()) {
+        <p id="salary-range-error" class="filter-validation" role="alert">{{ salaryRangeError() }}</p>
+      }
 
       <button
         type="button"
@@ -498,18 +511,18 @@
             </button>
           }
 
-          @if((minimumSalary() ?? 0) > 0) {
+          @if((minimumSalaryAmount() ?? 0) > 0) {
             <button type="button"
               (click)="changeMinimumSalary(null)">
-              Desde {{ formatSalary(minimumSalary()) }}
+              Desde {{ formatSalary(minimumSalaryAmount()) }}
               <span>×</span>
             </button>
           }
 
-          @if((maximumSalary() ?? 0) > 0) {
+          @if((maximumSalaryAmount() ?? 0) > 0) {
             <button type="button"
               (click)="changeMaximumSalary(null)">
-              Hasta {{ formatSalary(maximumSalary()) }}
+              Hasta {{ formatSalary(maximumSalaryAmount()) }}
               <span>×</span>
             </button>
           }

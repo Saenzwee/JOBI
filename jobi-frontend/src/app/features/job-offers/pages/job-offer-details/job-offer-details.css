@@ -924,3 +924,25 @@ a:focus-visible {
   }
 }
 
+
+/* Retroalimentación de datos inválidos. */
+.form-group input:not([type="file"]) {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: var(--text);
+  font: inherit;
+  background: white;
+}
+.form-group [aria-invalid="true"] {
+  border-color: #dc2626;
+  outline-color: #dc2626;
+}
+
+.field-validation {
+  display: block;
+  margin-top: 5px;
+  color: #b91c1c;
+  font-size: 12px;
+}

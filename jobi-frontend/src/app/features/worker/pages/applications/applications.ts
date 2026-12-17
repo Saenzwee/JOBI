@@ -20,6 +20,7 @@ import {
 
 import { downloadBlob } from '../../../../shared/utils/download-blob';
 import { getNameInitials } from '../../../../shared/utils/text-utils';
+import { cvFileError } from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-applications',
@@ -236,21 +237,16 @@ export class Applications implements OnInit {
     this.cvError.set('');
 
     if (application.employmentType !== 'FORMAL'
-        || application.status !== 'PENDIENTE') {
+        || application.status !== 'PENDIENTE'
+        || this.replacingCvId() !== null) {
       input.value = '';
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    const validationError = cvFileError(file);
+    if (validationError) {
       input.value = '';
-      this.cvError.set('El CV no puede superar los 5 MiB.');
-      return;
-    }
-
-    if (!file.name.toLowerCase().endsWith('.pdf')
-        || (file.type && file.type !== 'application/pdf')) {
-      input.value = '';
-      this.cvError.set('Adjunta un archivo PDF válido.');
+      this.cvError.set(validationError);
       return;
     }
 

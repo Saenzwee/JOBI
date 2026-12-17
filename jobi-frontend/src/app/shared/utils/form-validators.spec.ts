@@ -1,8 +1,10 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { describe, expect, it } from 'vitest';
 import {
+  cvFileError,
   deadlineDate,
   isoDate,
+  isSalaryBound,
   localDate,
   moneyAmount,
   noEdgeWhitespace,
@@ -123,5 +125,28 @@ describe('Form validators', () => {
 
   it('rejects an invalid date even if it matches the existing value', () => {
     expect(deadlineDate(new FormControl('2026-02-30'), '2026-02-30', '2026-12-17')).toEqual({ invalidDate: true });
+  });
+
+  it.each(['', null, 0, '0.00', 1500.5, '99999999.99'])(
+    'allows optional, zero or valid salary bounds %s',
+    value => expect(isSalaryBound(value)).toBe(true)
+  );
+
+  it.each([-1, Infinity, NaN, '1e3', '123.456', '100000000', ' 1500', '1500 ', '1500,50', 'abc'])(
+    'rejects an invalid salary bound %s',
+    value => expect(isSalaryBound(value)).toBe(false)
+  );
+
+  it('rejects empty, oversized and incompatible CV files', () => {
+    expect(cvFileError(new File([], 'cv.pdf', { type: 'application/pdf' }))).toBe('El CV no puede estar vacío.');
+    expect(cvFileError(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'cv.pdf', { type: 'application/pdf' }))).toBe('El CV no puede superar los 5 MiB.');
+    expect(cvFileError(new File(['document'], 'cv.exe', { type: 'application/pdf' }))).toBe('Adjunta un archivo PDF válido.');
+    expect(cvFileError(new File(['document'], 'cv.pdf', { type: 'image/png' }))).toBe('Adjunta un archivo PDF válido.');
+  });
+
+  it('allows a PDF filename with uppercase extension, optional MIME and the size limit', () => {
+    expect(cvFileError(new File(['%PDF-1.7'], 'CV.PDF', { type: 'application/pdf' }))).toBe('');
+    expect(cvFileError(new File(['%PDF-1.7'], 'cv.pdf'))).toBe('');
+    expect(cvFileError(new File([new Uint8Array(5 * 1024 * 1024)], 'cv.pdf', { type: 'application/pdf' }))).toBe('');
   });
 });
