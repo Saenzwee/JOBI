@@ -1,0 +1,31 @@
+<dialog #dialog class="action-dialog"
+  aria-labelledby="action-confirmation-title"
+  aria-describedby="action-confirmation-message"
+  aria-modal="true"
+  (click)="dismissOnBackdrop($event)"
+  (cancel)="dismissOnCancel($event)"
+  (keydown)="handleKeydown($event)">
+  <section class="action-card" [class.danger]="prompt().danger">
+    <div class="action-icon" aria-hidden="true">
+      @if (prompt().danger) {
+        <span>!</span>
+      } @else {
+        <span>?</span>
+      }
+    </div>
+
+    <h2 id="action-confirmation-title">{{ prompt().title }}</h2>
+    <p id="action-confirmation-message">{{ prompt().message }}</p>
+
+    @if (prompt().detail; as detail) {
+      <div class="action-detail">{{ detail }}</div>
+    }
+
+    <div class="action-buttons">
+      <button #cancelButton type="button" class="action-cancel"
+        (click)="cancelled.emit()">Volver</button>
+      <button type="button" class="action-confirm"
+        (click)="confirmed.emit()">{{ prompt().confirmLabel }}</button>
+    </div>
+  </section>
+</dialog>
