@@ -57,3 +57,61 @@ export function passwordsMatch(control: AbstractControl): ValidationErrors | nul
     ? null
     : { passwordsDoNotMatch: true };
 }
+
+/** Valida un importe opcional positivo, con hasta 8 enteros y 2 decimales. */
+export function moneyAmount(control: AbstractControl): ValidationErrors | null {
+  const value: unknown = control.value;
+  if (value === null || value === undefined || value === '') return null;
+
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    return { moneyAmount: true };
+  }
+
+  const text = String(value);
+  return text === text.trim()
+    && /^[0-9]{1,8}(\.[0-9]{1,2})?$/.test(text)
+    && Number(text) >= 0.01
+    && Number(text) <= 99999999.99
+    ? null
+    : { moneyAmount: true };
+}
+
+/** Fecha local en formato YYYY-MM-DD, sin convertir el día a UTC. */
+export function localDate(date = new Date()): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Valida fechas reales del calendario, o un valor opcional vacío. */
+export function isoDate(control: AbstractControl): ValidationErrors | null {
+  const value: unknown = control.value;
+  if (value === null || value === undefined || value === '') return null;
+
+  if (typeof value !== 'string' || value !== value.trim()
+      || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)
+      || value.startsWith('0000-')) {
+    return { invalidDate: true };
+  }
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? null
+    : { invalidDate: true };
+}
+
+/** Al editar, permite mantener la fecha existente aunque ya haya pasado. */
+export function deadlineDate(
+  control: AbstractControl,
+  existingDate: string | null = null,
+  today = localDate()
+): ValidationErrors | null {
+  const invalid = isoDate(control);
+  if (invalid) return invalid;
+
+  const value = control.value;
+  return value && value !== existingDate && value < today
+    ? { pastDate: true }
+    : null;
+}

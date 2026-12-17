@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ActivatedRoute,
@@ -15,10 +15,16 @@ import { EmployerContextService } from '../../services/employer-context.service'
 import { JobOfferService } from '../../../../core/services/job-offer.service';
 import { ApplicationService } from '../../../../core/services/application.service';
 import { EmployerJobOffer } from '../../../../core/models/job-offer.model';
+import { localDate } from '../../../../shared/utils/form-validators';
 
 describe('EmployerJobOffers', () => {
 
   let component: EmployerJobOffers;
+  let fixture: ComponentFixture<EmployerJobOffers>;
+
+  const future = new Date();
+  future.setDate(future.getDate() + 30);
+  const futureDeadline = localDate(future);
 
   const offer = {
     id: 1,
@@ -32,7 +38,7 @@ describe('EmployerJobOffers', () => {
     availability: 'Tiempo completo',
     salary: 1500,
     salaryType: 'MENSUAL',
-    deadline: '2027-01-15',
+    deadline: futureDeadline,
     status: 'ACTIVA',
     publishedAt: '2026-12-14T10:00:00'
   } as EmployerJobOffer;
@@ -88,16 +94,16 @@ describe('EmployerJobOffers', () => {
 
   function fillForm() {
     component.form.patchValue({
-      title: ' Desarrollador Java ',
-      description: ' Desarrollo de aplicaciones ',
-      category: ' Tecnologia ',
-      location: ' Abancay ',
+      title: 'Desarrollador Java',
+      description: 'Desarrollo de aplicaciones',
+      category: 'Tecnologia',
+      location: 'Abancay',
       modality: 'PRESENCIAL',
       employmentType: 'FORMAL',
-      availability: ' Tiempo completo ',
+      availability: 'Tiempo completo',
       salary: '1500',
       salaryType: 'MENSUAL',
-      deadline: '2027-01-15'
+      deadline: futureDeadline
     });
   }
 
@@ -160,7 +166,7 @@ describe('EmployerJobOffers', () => {
       ]
     });
 
-    const fixture = TestBed.createComponent(
+    fixture = TestBed.createComponent(
       EmployerJobOffers
     );
 
@@ -512,6 +518,141 @@ describe('EmployerJobOffers', () => {
 
   });
 
+  const textFields = ['title', 'description', 'category', 'location', 'modality', 'availability', 'salaryType'] as const;
+
+  it.each(textFields)('should reject edge whitespace in %s for both forms', field => {
+    fillForm();
+    component.employerId.set(10);
+    selectOffer();
+    component.startEdit();
+
+    for (const value of [' Texto', 'Texto ', '   ']) {
+      component.form.controls[field].setValue(value);
+      component.editForm.controls[field].setValue(value);
+      component.createOffer();
+      component.saveEdit();
+      expect(component.form.controls[field].hasError('edgeWhitespace')).toBe(true);
+      expect(component.editForm.controls[field].hasError('edgeWhitespace')).toBe(true);
+      expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+      expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each([
+    { field: 'description', max: 5000 },
+    { field: 'category', max: 100 },
+    { field: 'location', max: 100 },
+    { field: 'modality', max: 30 },
+    { field: 'availability', max: 100 },
+    { field: 'salaryType', max: 30 },
+    { field: 'title', max: 150 }
+  ] as const)('should enforce the length of $field in both forms', ({ field, max }) => {
+    fillForm();
+    selectOffer();
+    component.startEdit();
+    for (const form of [component.form, component.editForm]) {
+      form.controls[field].setValue('a'.repeat(max + 1));
+      expect(form.controls[field].hasError('maxlength')).toBe(true);
+      form.controls[field].setValue('a'.repeat(max));
+      expect(form.controls[field].valid).toBe(true);
+    }
+  });
+
+  it.each(['2000-01-01', '2026-02-30', 'invalid-date'])(
+    'should reject an invalid or past new deadline %s', deadline => {
+      fillForm();
+      component.employerId.set(10);
+      component.form.controls.deadline.setValue(deadline);
+      component.createOffer();
+      expect(component.form.controls.deadline.invalid).toBe(true);
+      expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should accept the current date as the deadline', () => {
+    fillForm();
+    component.employerId.set(10);
+    component.form.controls.deadline.setValue(localDate());
+    component.createOffer();
+    expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ deadline: localDate() })
+    );
+  });
+
+  it('should accept a numeric salary without invoking trim on it', () => {
+    fillForm();
+    component.employerId.set(10);
+    component.form.controls.salary.setValue(1500.5);
+    component.createOffer();
+    expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ salary: 1500.5 })
+    );
+  });
+
+  it('should omit a null optional salary', () => {
+    fillForm();
+    component.employerId.set(10);
+    component.form.controls.salary.setValue(null);
+    component.createOffer();
+    expect(jobOfferService.createJobOffer.mock.calls[0][0]).not.toHaveProperty('salary');
+  });
+
+  it('should reject salary type MENSUAL for an informal offer', () => {
+    fillForm();
+    component.employerId.set(10);
+    component.form.controls.employmentType.setValue('INFORMAL');
+    component.createOffer();
+    expect(component.form.hasError('informalSalaryType')).toBe(true);
+    expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+  });
+
+  it.each(['POR_HORA', 'POR_DIA', 'POR_SERVICIO'])(
+    'should allow informal remuneration %s', salaryType => {
+      fillForm();
+      component.employerId.set(10);
+      component.form.patchValue({ employmentType: 'INFORMAL', salaryType });
+      component.createOffer();
+      expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
+        expect.objectContaining({ employmentType: 'INFORMAL', salaryType })
+      );
+    }
+  );
+
+  it('should prevent repeated publication while saving', () => {
+    fillForm();
+    component.employerId.set(10);
+    const response = new Subject<EmployerJobOffer>();
+    jobOfferService.createJobOffer.mockReturnValue(response);
+    component.createOffer();
+    component.createOffer();
+    expect(jobOfferService.createJobOffer).toHaveBeenCalledTimes(1);
+    response.next(offer);
+    response.complete();
+  });
+
+  it('should display salary validation on the real input and allow a correction', () => {
+    fixture.detectChanges();
+    component.showForm.set(true);
+    fillForm();
+    fixture.detectChanges();
+    const salary = fixture.nativeElement.querySelector('#salary') as HTMLInputElement;
+    salary.value = '123.456';
+    salary.dispatchEvent(new Event('input'));
+    component.createOffer();
+    fixture.detectChanges();
+    expect(salary.inputMode).toBe('decimal');
+    expect(salary.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#salary-error')?.textContent).toContain('dos decimales');
+    expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+
+    salary.value = '123.45';
+    salary.dispatchEvent(new Event('input'));
+    component.createOffer();
+    expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
+      expect.objectContaining({ salary: 123.45 })
+    );
+  });
+
   // ==========================================
   // PUBLICACION DE OFERTAS
   // ==========================================
@@ -534,7 +675,7 @@ describe('EmployerJobOffers', () => {
 
   });
 
-  it('should create an offer and normalize form values', () => {
+  it('should create an offer with valid form values', () => {
 
     fillForm();
 
@@ -557,7 +698,7 @@ describe('EmployerJobOffers', () => {
       availability: 'Tiempo completo',
       salary: 1500,
       salaryType: 'MENSUAL',
-      deadline: '2027-01-15'
+      deadline: futureDeadline
     });
 
     expect(component.offers()).toEqual([
@@ -976,7 +1117,7 @@ describe('EmployerJobOffers', () => {
     component.startEdit();
 
     component.editForm.controls.title.setValue(
-      ' Desarrollador Senior '
+      'Desarrollador Senior'
     );
 
     const updated = {
@@ -1037,6 +1178,33 @@ describe('EmployerJobOffers', () => {
       modality: offer.modality
     });
 
+  });
+
+  it('should preserve an existing expired deadline when editing other fields', () => {
+    selectOffer({ ...offer, deadline: '2000-01-01' });
+    component.startEdit();
+    component.editForm.controls.title.setValue('Desarrollador Senior');
+    component.saveEdit();
+    expect(jobOfferService.updateJobOffer).toHaveBeenCalledWith(1,
+      expect.objectContaining({ deadline: '2000-01-01' }));
+  });
+
+  it('should reject a changed deadline in the past', () => {
+    selectOffer();
+    component.startEdit();
+    component.editForm.controls.deadline.setValue('2000-01-01');
+    component.saveEdit();
+    expect(component.editForm.controls.deadline.hasError('pastDate')).toBe(true);
+    expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
+  });
+
+  it('should reject an incorrect remuneration unit when editing an informal offer', () => {
+    selectOffer({ ...offer, employmentType: 'INFORMAL', salaryType: 'POR_DIA' });
+    component.startEdit();
+    component.editForm.controls.salaryType.setValue('MENSUAL');
+    component.saveEdit();
+    expect(component.editForm.hasError('informalSalaryType')).toBe(true);
+    expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
   });
 
   it('should handle edit errors', () => {

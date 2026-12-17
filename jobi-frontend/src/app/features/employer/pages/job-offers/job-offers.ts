@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { getApiErrorMessage } from '../../../../core/utils/api-error';
 import {
@@ -14,6 +14,12 @@ import { JobOfferService } from '../../../../core/services/job-offer.service';
 import { EmployerContextService } from '../../services/employer-context.service';
 import { ApplicationService } from '../../../../core/services/application.service';
 import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
+import {
+  deadlineDate,
+  localDate,
+  moneyAmount,
+  noEdgeWhitespace
+} from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-employer-job-offers',
@@ -54,36 +60,51 @@ export class EmployerJobOffers implements OnInit {
   readonly deleting = signal(false);
   readonly deleteError = signal('');
 
-  private commonOfferFields() {
+  readonly today = localDate;
+
+  private commonOfferFields(editing = false) {
     const fb = this.formBuilder.nonNullable;
     return {
-      title: fb.control('', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]),
-      description: fb.control('', [Validators.required, Validators.pattern(/\S/)]),
-      category: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]),
-      location: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\S/)]),
-      modality: fb.control('', [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)]),
-      availability: fb.control('', [Validators.maxLength(100)]),
-      salary: fb.control('', [
-        Validators.pattern(/^\d+(\.\d{1,2})?$/),
-        Validators.min(0.01),
-        Validators.max(99999999.99)
-      ]),
-      salaryType: fb.control('', [Validators.maxLength(30)]),
-      deadline: fb.control('')
+      title: fb.control('', [Validators.required, Validators.maxLength(150), Validators.pattern(/\p{L}/u), noEdgeWhitespace]),
+      description: fb.control('', [Validators.required, Validators.maxLength(5000), Validators.pattern(/\p{L}/u), noEdgeWhitespace]),
+      category: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\p{L}/u), noEdgeWhitespace]),
+      location: fb.control('', [Validators.required, Validators.maxLength(100), Validators.pattern(/\p{L}/u), noEdgeWhitespace]),
+      modality: fb.control('', [Validators.required, Validators.maxLength(30), Validators.pattern(/\p{L}/u), noEdgeWhitespace]),
+      availability: fb.control('', [Validators.maxLength(100), noEdgeWhitespace]),
+      salary: fb.control<string | number | null>('', [moneyAmount]),
+      salaryType: fb.control('', [Validators.maxLength(30), noEdgeWhitespace]),
+      deadline: fb.control('', [
+        (control: AbstractControl) => deadlineDate(control, editing ? this.selectedOffer()?.deadline ?? null : null)
+      ])
     };
   }
 
   readonly editForm = this.formBuilder.nonNullable.group(
-    this.commonOfferFields()
+    this.commonOfferFields(true),
+    { validators: (group: AbstractControl) => this.validateSalaryType(group, this.selectedOffer()?.employmentType ?? null) }
   );
 
   readonly form = this.formBuilder.nonNullable.group({
     ...this.commonOfferFields(),
     employmentType: this.formBuilder.nonNullable.control<EmploymentType | ''>(
       '',
-      Validators.required
+      [Validators.required, Validators.pattern(/^(FORMAL|INFORMAL)$/), noEdgeWhitespace]
     )
+  }, {
+    validators: (group: AbstractControl) => this.validateSalaryType(group, group.get('employmentType')?.value)
   });
+
+  private validateSalaryType(group: AbstractControl, employmentType: EmploymentType | '' | null): ValidationErrors | null {
+    const type = group.get('salaryType')?.value;
+    return employmentType === 'INFORMAL' && type
+      && !['POR_HORA', 'POR_DIA', 'POR_SERVICIO'].includes(type)
+      ? { informalSalaryType: true }
+      : null;
+  }
+
+  isFieldInvalid(control: AbstractControl, groupError = false): boolean {
+    return groupError || (control.invalid && (control.touched || control.dirty));
+  }
 
   private buildOfferData(values: ReturnType<EmployerJobOffers['editForm']['getRawValue']>): JobOfferUpdateRequest {
     return {
@@ -93,7 +114,7 @@ export class EmployerJobOffers implements OnInit {
       location: values.location.trim(),
       modality: values.modality.trim(),
       ...(values.availability.trim() ? { availability: values.availability.trim() } : {}),
-      ...(values.salary.trim() ? { salary: Number(values.salary) } : {}),
+      ...(values.salary !== null && values.salary !== undefined && values.salary !== '' ? { salary: Number(values.salary) } : {}),
       ...(values.salaryType.trim() ? { salaryType: values.salaryType.trim() } : {}),
       ...(values.deadline ? { deadline: values.deadline } : {})
     };
@@ -188,11 +209,17 @@ export class EmployerJobOffers implements OnInit {
   }
 
   createOffer(): void {
+    if (this.saving()) {
+      return;
+    }
+
     this.formError.set('');
     this.success.set('');
 
+    this.form.controls.deadline.updateValueAndValidity();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.formError.set('Revisa los campos del formulario.');
       return;
     }
 
@@ -213,11 +240,6 @@ export class EmployerJobOffers implements OnInit {
       employerId,
       employmentType: values.employmentType
     };
-
-    if (request.salary !== undefined && request.salary <= 0) {
-      this.formError.set('El salario debe ser mayor que cero.');
-      return;
-    }
 
     this.saving.set(true);
     this.jobOfferService.createJobOffer(request).subscribe({
@@ -322,8 +344,10 @@ export class EmployerJobOffers implements OnInit {
       return;
     }
 
+    this.editForm.controls.deadline.updateValueAndValidity();
     if (this.editForm.invalid) {
       this.editForm.markAllAsTouched();
+      this.editError.set('Revisa los campos del formulario.');
       return;
     }
 

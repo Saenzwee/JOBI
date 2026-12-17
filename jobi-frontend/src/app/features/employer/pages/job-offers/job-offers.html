@@ -135,73 +135,112 @@
             <div class="form-grid">
               <div class="form-field">
                 <label for="editTitle">Título *</label>
-                <input id="editTitle" formControlName="title" maxlength="150">
-                @if(editForm.controls.title.touched && editForm.controls.title.invalid) {
-                  <span class="form-error">Ingresa un título de hasta 150 caracteres.</span>
+                <input id="editTitle" formControlName="title" maxlength="150"
+                  [class.invalid]="isFieldInvalid(editForm.controls.title)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.title)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.title) ? 'editTitle-error' : null">
+                @if(isFieldInvalid(editForm.controls.title)) {
+                  <span id="editTitle-error" class="form-error">Título obligatorio: debe contener letras, máximo 150 caracteres y sin espacios en los extremos.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editCategory">Categoría *</label>
-                <input id="editCategory" formControlName="category" maxlength="100">
-                @if(editForm.controls.category.touched && editForm.controls.category.invalid) {
-                  <span class="form-error">Ingresa una categoría.</span>
+                <input id="editCategory" formControlName="category" maxlength="100"
+                  [class.invalid]="isFieldInvalid(editForm.controls.category)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.category)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.category) ? 'editCategory-error' : null">
+                @if(isFieldInvalid(editForm.controls.category)) {
+                  <span id="editCategory-error" class="form-error">Categoría obligatoria: debe contener letras, máximo 100 caracteres y sin espacios en los extremos.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editLocation">Ubicación *</label>
-                <input id="editLocation" formControlName="location" maxlength="100">
-                @if(editForm.controls.location.touched && editForm.controls.location.invalid) {
-                  <span class="form-error">Ingresa una ubicación.</span>
+                <input id="editLocation" formControlName="location" maxlength="100"
+                  [class.invalid]="isFieldInvalid(editForm.controls.location)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.location)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.location) ? 'editLocation-error' : null">
+                @if(isFieldInvalid(editForm.controls.location)) {
+                  <span id="editLocation-error" class="form-error">Ubicación obligatoria: debe contener letras, máximo 100 caracteres y sin espacios en los extremos.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editModality">Modalidad *</label>
-                <input id="editModality" formControlName="modality" maxlength="30">
-                @if(editForm.controls.modality.touched && editForm.controls.modality.invalid) {
-                  <span class="form-error">Ingresa una modalidad.</span>
+                <input id="editModality" formControlName="modality" maxlength="30"
+                  [class.invalid]="isFieldInvalid(editForm.controls.modality)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.modality)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.modality) ? 'editModality-error' : null">
+                @if(isFieldInvalid(editForm.controls.modality)) {
+                  <span id="editModality-error" class="form-error">Modalidad obligatoria: debe contener letras, máximo 30 caracteres y sin espacios en los extremos.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editAvailability">Disponibilidad</label>
-                <input id="editAvailability" formControlName="availability" maxlength="100">
+                <input id="editAvailability" formControlName="availability" maxlength="100"
+                  [class.invalid]="isFieldInvalid(editForm.controls.availability)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.availability)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.availability) ? 'editAvailability-error' : null">
+                @if(isFieldInvalid(editForm.controls.availability)) {
+                  <span id="editAvailability-error" class="form-error">Máximo 100 caracteres, sin espacios al inicio ni al final.</span>
+                }
               </div>
 
               <div class="form-field">
                 <label for="editSalary">Salario</label>
-                <input id="editSalary" type="number" min="0.01" step="0.01" formControlName="salary">
-                @if(editForm.controls.salary.touched && editForm.controls.salary.invalid) {
-                  <span class="form-error">Ingresa un monto mayor que cero con hasta 2 decimales.</span>
+                <input id="editSalary" type="text" inputmode="decimal" placeholder="Ej. 1500.50" formControlName="salary"
+                  [class.invalid]="isFieldInvalid(editForm.controls.salary)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.salary)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.salary) ? 'editSalary-error' : null">
+                @if(isFieldInvalid(editForm.controls.salary)) {
+                  <span id="editSalary-error" class="form-error">Ingresa un monto mayor que cero, hasta S/ 99 999 999,99 y con un máximo de dos decimales separados por un punto.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editSalaryType">Tipo de remuneración</label>
                 @if(selectedOffer()?.employmentType === 'INFORMAL') {
-                  <select id="editSalaryType" formControlName="salaryType">
+                  <select id="editSalaryType" formControlName="salaryType"
+                  [class.invalid]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType'))"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType'))"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType')) ? 'editSalaryType-error' : null">
                     <option value="">Selecciona</option>
                     <option value="POR_HORA">Por hora</option>
                     <option value="POR_DIA">Por día</option>
                     <option value="POR_SERVICIO">Por servicio</option>
                   </select>
                 } @else {
-                  <input id="editSalaryType" formControlName="salaryType" maxlength="30">
+                  <input id="editSalaryType" formControlName="salaryType" maxlength="30"
+                  [class.invalid]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType'))"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType'))"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType')) ? 'editSalaryType-error' : null">
+                }
+                @if(isFieldInvalid(editForm.controls.salaryType, editForm.hasError('informalSalaryType'))) {
+                  <span id="editSalaryType-error" class="form-error">Máximo 30 caracteres sin espacios en los extremos. Para empleo informal, elige por hora, día o servicio.</span>
                 }
               </div>
 
               <div class="form-field">
                 <label for="editDeadline">Fecha límite</label>
-                <input id="editDeadline" type="date" formControlName="deadline">
+                <input id="editDeadline" type="date" formControlName="deadline"
+                  [class.invalid]="isFieldInvalid(editForm.controls.deadline)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.deadline)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.deadline) ? 'editDeadline-error' : null">
+                @if(isFieldInvalid(editForm.controls.deadline)) {
+                  <span id="editDeadline-error" class="form-error">Ingresa una fecha válida; si modificas la fecha límite, elige hoy o una fecha posterior.</span>
+                }
               </div>
 
               <div class="form-field full-width">
                 <label for="editDescription">Descripción *</label>
-                <textarea id="editDescription" rows="6" formControlName="description"></textarea>
-                @if(editForm.controls.description.touched && editForm.controls.description.invalid) {
-                  <span class="form-error">La descripción es obligatoria.</span>
+                <textarea id="editDescription" rows="6" maxlength="5000" formControlName="description"
+                  [class.invalid]="isFieldInvalid(editForm.controls.description)"
+                  [attr.aria-invalid]="isFieldInvalid(editForm.controls.description)"
+                  [attr.aria-describedby]="isFieldInvalid(editForm.controls.description) ? 'editDescription-error' : null"></textarea>
+                @if(isFieldInvalid(editForm.controls.description)) {
+                  <span id="editDescription-error" class="form-error">Descripción obligatoria: debe contener letras, máximo 5000 caracteres y sin espacios en los extremos.</span>
                 }
               </div>
             </div>
@@ -249,7 +288,7 @@
         <header class="card-heading">
           <div>
             <h2>Nueva oferta laboral</h2>
-            <p>Los campos con * son obligatorios según el contrato del backend.</p>
+            <p>Completa los campos marcados con * para publicar tu oferta.</p>
           </div>
         </header>
 
@@ -261,87 +300,129 @@
           <div class="form-grid">
             <div class="form-field">
               <label for="title">Título *</label>
-              <input id="title" formControlName="title" maxlength="150">
-              @if(form.controls.title.touched && form.controls.title.invalid) {
-                <span class="form-error">Ingresa un título de hasta 150 caracteres.</span>
-              }
+              <input id="title" formControlName="title" maxlength="150"
+                  [class.invalid]="isFieldInvalid(form.controls.title)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.title)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.title) ? 'title-error' : null">
+              @if(isFieldInvalid(form.controls.title)) {
+                  <span id="title-error" class="form-error">Título obligatorio: debe contener letras, máximo 150 caracteres y sin espacios en los extremos.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="category">Categoría *</label>
-              <input id="category" formControlName="category" maxlength="100">
-              @if(form.controls.category.touched && form.controls.category.invalid) {
-                <span class="form-error">Ingresa una categoría de hasta 100 caracteres.</span>
-              }
+              <input id="category" formControlName="category" maxlength="100"
+                  [class.invalid]="isFieldInvalid(form.controls.category)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.category)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.category) ? 'category-error' : null">
+              @if(isFieldInvalid(form.controls.category)) {
+                  <span id="category-error" class="form-error">Categoría obligatoria: debe contener letras, máximo 100 caracteres y sin espacios en los extremos.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="location">Ubicación *</label>
-              <input id="location" formControlName="location" maxlength="100">
-              @if(form.controls.location.touched && form.controls.location.invalid) {
-                <span class="form-error">Ingresa una ubicación de hasta 100 caracteres.</span>
-              }
+              <input id="location" formControlName="location" maxlength="100"
+                  [class.invalid]="isFieldInvalid(form.controls.location)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.location)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.location) ? 'location-error' : null">
+              @if(isFieldInvalid(form.controls.location)) {
+                  <span id="location-error" class="form-error">Ubicación obligatoria: debe contener letras, máximo 100 caracteres y sin espacios en los extremos.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="employmentType">Tipo de empleo *</label>
-              <select id="employmentType" formControlName="employmentType">
+              <select id="employmentType" formControlName="employmentType"
+                  [class.invalid]="isFieldInvalid(form.controls.employmentType)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.employmentType)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.employmentType) ? 'employmentType-error' : null">
                 <option value="">Selecciona el tipo de empleo</option>
                 <option value="FORMAL">Formal</option>
                 <option value="INFORMAL">Informal</option>
               </select>
-              @if(form.controls.employmentType.touched && form.controls.employmentType.invalid) {
-                <span class="form-error">Selecciona si el empleo es formal o informal.</span>
-              }
+              @if(isFieldInvalid(form.controls.employmentType)) {
+                  <span id="employmentType-error" class="form-error">Selecciona si el empleo es formal o informal.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="modality">Modalidad *</label>
               <input id="modality" formControlName="modality" maxlength="30"
-                placeholder="Ej.: presencial, remota o híbrida">
-              @if(form.controls.modality.touched && form.controls.modality.invalid) {
-                <span class="form-error">Ingresa la modalidad.</span>
-              }
+                placeholder="Ej.: presencial, remota o híbrida"
+                  [class.invalid]="isFieldInvalid(form.controls.modality)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.modality)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.modality) ? 'modality-error' : null">
+              @if(isFieldInvalid(form.controls.modality)) {
+                  <span id="modality-error" class="form-error">Modalidad obligatoria: debe contener letras, máximo 30 caracteres y sin espacios en los extremos.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="availability">Disponibilidad</label>
-              <input id="availability" formControlName="availability" maxlength="100">
+              <input id="availability" formControlName="availability" maxlength="100"
+                  [class.invalid]="isFieldInvalid(form.controls.availability)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.availability)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.availability) ? 'availability-error' : null">
+                @if(isFieldInvalid(form.controls.availability)) {
+                  <span id="availability-error" class="form-error">Máximo 100 caracteres, sin espacios al inicio ni al final.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="salary">Salario (PEN)</label>
-              <input id="salary" type="number" min="0.01" step="0.01" formControlName="salary">
-              @if(form.controls.salary.touched && form.controls.salary.invalid) {
-                <span class="form-error">Ingresa un salario mayor que cero, con hasta dos decimales y no superior a S/ 99 999 999,99.</span>
-              }
+              <input id="salary" type="text" inputmode="decimal" placeholder="Ej. 1500.50" formControlName="salary"
+                  [class.invalid]="isFieldInvalid(form.controls.salary)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.salary)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.salary) ? 'salary-error' : null">
+              @if(isFieldInvalid(form.controls.salary)) {
+                  <span id="salary-error" class="form-error">Ingresa un monto mayor que cero, hasta S/ 99 999 999,99 y con un máximo de dos decimales separados por un punto.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="salaryType">Tipo de salario</label>
               @if(form.controls.employmentType.value === 'INFORMAL') {
-                <select id="salaryType" formControlName="salaryType">
+                <select id="salaryType" formControlName="salaryType"
+                  [class.invalid]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType'))"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType'))"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType')) ? 'salaryType-error' : null">
                   <option value="">Selecciona una unidad (opcional)</option>
                   <option value="POR_HORA">Por hora</option>
                   <option value="POR_DIA">Por día</option>
                   <option value="POR_SERVICIO">Por servicio</option>
                 </select>
               } @else {
-                <input id="salaryType" formControlName="salaryType" maxlength="30">
+                <input id="salaryType" formControlName="salaryType" maxlength="30"
+                  [class.invalid]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType'))"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType'))"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType')) ? 'salaryType-error' : null">
               }
+                @if(isFieldInvalid(form.controls.salaryType, form.hasError('informalSalaryType'))) {
+                  <span id="salaryType-error" class="form-error">Máximo 30 caracteres sin espacios en los extremos. Para empleo informal, elige por hora, día o servicio.</span>
+                }
             </div>
 
             <div class="form-field">
               <label for="deadline">Fecha límite</label>
-              <input id="deadline" type="date" formControlName="deadline">
+              <input id="deadline" type="date" [attr.min]="today()" formControlName="deadline"
+                  [class.invalid]="isFieldInvalid(form.controls.deadline)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.deadline)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.deadline) ? 'deadline-error' : null">
+                @if(isFieldInvalid(form.controls.deadline)) {
+                  <span id="deadline-error" class="form-error">Ingresa una fecha válida de hoy en adelante.</span>
+                }
             </div>
 
             <div class="form-field full-width">
               <label for="description">Descripción *</label>
-              <textarea id="description" rows="6" formControlName="description"></textarea>
-              @if(form.controls.description.touched && form.controls.description.invalid) {
-                <span class="form-error">La descripción es obligatoria.</span>
-              }
+              <textarea id="description" rows="6" maxlength="5000" formControlName="description"
+                  [class.invalid]="isFieldInvalid(form.controls.description)"
+                  [attr.aria-invalid]="isFieldInvalid(form.controls.description)"
+                  [attr.aria-describedby]="isFieldInvalid(form.controls.description) ? 'description-error' : null"></textarea>
+              @if(isFieldInvalid(form.controls.description)) {
+                  <span id="description-error" class="form-error">Descripción obligatoria: debe contener letras, máximo 5000 caracteres y sin espacios en los extremos.</span>
+                }
             </div>
           </div>
 
@@ -354,7 +435,7 @@
         </form>
 
         <div class="alert alert-info" role="note">
-          La oferta se crea con el estado inicial definido por el backend. La API aún no permite editarla ni cambiar su estado.
+          Podrás editar, pausar o cerrar la oferta después de publicarla.
         </div>
       </section>
     }
