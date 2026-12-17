@@ -2,10 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import {
-  AbstractControl,
   FormBuilder,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators
 } from '@angular/forms';
 
@@ -21,17 +19,13 @@ import { getApiErrorMessage } from '../../../../core/utils/api-error';
 import { normalizeText } from '../../../../shared/utils/text-utils';
 import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
 
-function maxBytes(control: AbstractControl): ValidationErrors | null {
-  const bytes = new TextEncoder().encode(control.value ?? '').length;
-  return bytes > 72 ? { passwordTooLong: true } : null;
-}
-
-function passwordsMatch(control: AbstractControl): ValidationErrors | null {
-  return control.get('password')?.value ===
-    control.get('confirmPassword')?.value
-    ? null
-    : { passwordsDoNotMatch: true };
-}
+import {
+  nonBlankPassword,
+  passwordMaxBytes,
+  passwordsMatch,
+  personName,
+  phoneNumber
+} from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-admin-users',
@@ -62,12 +56,12 @@ export class AdminUsers implements OnInit {
     firstName: ['', [
       Validators.required,
       Validators.maxLength(100),
-      Validators.pattern(/\S/)
+      personName
     ]],
     lastName: ['', [
       Validators.required,
       Validators.maxLength(100),
-      Validators.pattern(/\S/)
+      personName
     ]],
     email: ['', [
       Validators.required,
@@ -75,7 +69,7 @@ export class AdminUsers implements OnInit {
       Validators.maxLength(150)
     ]],
     phone: ['', [
-      Validators.pattern(/^[0-9+() -]{7,20}$/)
+      phoneNumber
     ]],
     accountType: this.formBuilder.nonNullable.control<
       RegisterRequest['accountType']
@@ -86,7 +80,8 @@ export class AdminUsers implements OnInit {
     password: ['', [
       Validators.required,
       Validators.minLength(8),
-      maxBytes
+      nonBlankPassword,
+      passwordMaxBytes
     ]],
     confirmPassword: ['', Validators.required]
   }, {

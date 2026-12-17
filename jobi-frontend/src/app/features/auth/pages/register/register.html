@@ -79,7 +79,7 @@
               ) {
 
                 <small class="validation-error">
-                  Ingresa un nombre válido.
+                  Ingresa nombres válidos, sin números ni espacios en los extremos.
                 </small>
 
               }
@@ -109,7 +109,7 @@
               ) {
 
                 <small class="validation-error">
-                  Ingresa un apellido válido.
+                  Ingresa apellidos válidos, sin números ni espacios en los extremos.
                 </small>
 
               }
@@ -223,7 +223,7 @@
             ) {
 
               <small class="validation-error">
-                Ingresa un número de teléfono válido.
+                Ingresa entre 7 y 15 dígitos, sin espacios en los extremos (máximo 20 caracteres con formato).
               </small>
 
             }
@@ -276,6 +276,12 @@
                 </small>
 
               } @else if (
+                form.controls.password.hasError('blankPassword')
+              ) {
+                <small class="validation-error">
+                  La contraseña no puede contener solamente espacios.
+                </small>
+              } @else if (
                 form.controls.password.hasError('minlength')
               ) {
 
@@ -290,7 +296,7 @@
               ) {
 
                 <small class="validation-error">
-                  La contraseña supera la longitud permitida.
+                  La contraseña no puede superar los 72 bytes.
                 </small>
 
               }

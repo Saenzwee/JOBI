@@ -639,7 +639,7 @@ describe('AdminUsers', () => {
     'María Elena',
     'Ñahui',
     'Ana-María',
-    '  Carlos  '
+    'D’Angelo'
   ])(
     'should accept valid name %s',
     name => {
@@ -731,7 +731,7 @@ describe('AdminUsers', () => {
     '+51 987654321',
     '(083) 123456',
     '987-654-321',
-    '1'.repeat(20)
+    '1'.repeat(15)
   ])(
     'should accept phone %s',
     phone => {
@@ -750,6 +750,11 @@ describe('AdminUsers', () => {
     'telefono',
     '987ABC321',
     '987@654321',
+    ' 987654321',
+    '987654321 ',
+    '       ',
+    '+++++++',
+    '1'.repeat(16),
     '1'.repeat(21)
   ])(
     'should reject invalid phone %s',
@@ -1073,42 +1078,31 @@ describe('AdminUsers', () => {
     );
   });
 
-  it('should trim names and phone before submission', () => {
-
+  it.each([
+    { firstName: '  Carlos' },
+    { lastName: 'Quispe  ' },
+    { firstName: 'Carlos1' },
+    { lastName: 'Quispe@' },
+    { phone: ' 987654321 ' },
+    { phone: '       ' },
+    { password: '        ', confirmPassword: '        ' }
+  ])('should not send an invalid form: %j', invalidValues => {
     fillValidForm();
-
-    component.createForm.patchValue({
-      firstName: '  Carlos  ',
-      lastName: '  Quispe  ',
-      phone: ' 987654321 '
-    });
-
+    component.createForm.patchValue(invalidValues);
     component.createUser();
 
-    expect(createUser).toHaveBeenCalledWith(
-      expect.objectContaining({
-        firstName: 'Carlos',
-        lastName: 'Quispe',
-        phone: '987654321'
-      })
-    );
+    expect(component.createForm.invalid).toBe(true);
+    expect(createUser).not.toHaveBeenCalled();
   });
 
-  it.each(['', '       '])(
-    'should omit blank optional phone %s',
-    phone => {
+  it('should omit an empty optional phone', () => {
+    fillValidForm();
+    component.createForm.controls.phone.setValue('');
+    component.createUser();
 
-      fillValidForm();
-
-      component.createForm.controls.phone.setValue(phone);
-
-      component.createUser();
-
-      const request = createUser.mock.calls[0][0];
-
-      expect(request).not.toHaveProperty('phone');
-    }
-  );
+    const request = createUser.mock.calls[0][0];
+    expect(request).not.toHaveProperty('phone');
+  });
 
   it('should not send password confirmation', () => {
 
@@ -1947,7 +1941,7 @@ describe('AdminUsers', () => {
     );
 
     expect(modal).toContain(
-      'Debe tener entre 8 y 72 caracteres.'
+      'Debe tener al menos 8 caracteres, máximo 72 bytes y no contener solo espacios.'
     );
 
     expect(createUser).not.toHaveBeenCalled();

@@ -142,7 +142,7 @@
             <label for="newFirstName">Nombres *</label>
             <input id="newFirstName" formControlName="firstName" maxlength="100" autocomplete="off">
             @if(createForm.controls.firstName.touched && createForm.controls.firstName.invalid) {
-              <span class="form-error">Ingresa los nombres.</span>
+              <span class="form-error">Ingresa los nombres. Usa letras, sin espacios en los extremos.</span>
             }
           </div>
 
@@ -150,7 +150,7 @@
             <label for="newLastName">Apellidos *</label>
             <input id="newLastName" formControlName="lastName" maxlength="100" autocomplete="off">
             @if(createForm.controls.lastName.touched && createForm.controls.lastName.invalid) {
-              <span class="form-error">Ingresa los apellidos.</span>
+              <span class="form-error">Ingresa los apellidos. Usa letras, sin espacios en los extremos.</span>
             }
           </div>
 
@@ -164,9 +164,9 @@
 
           <div class="form-field">
             <label for="newPhone">Teléfono</label>
-            <input id="newPhone" formControlName="phone" maxlength="20" autocomplete="off">
+            <input id="newPhone" type="tel" formControlName="phone" maxlength="20" autocomplete="off">
             @if(createForm.controls.phone.touched && createForm.controls.phone.invalid) {
-              <span class="form-error">Ingresa un teléfono válido.</span>
+              <span class="form-error">Ingresa un teléfono válido. Usa entre 7 y 15 dígitos sin espacios en los extremos.</span>
             }
           </div>
 
@@ -183,7 +183,7 @@
             <input id="newPassword" [type]="showPassword() ? 'text' : 'password'"
               formControlName="password" autocomplete="new-password">
             @if(createForm.controls.password.touched && createForm.controls.password.invalid) {
-              <span class="form-error">Debe tener entre 8 y 72 caracteres.</span>
+              <span class="form-error">Debe tener al menos 8 caracteres, máximo 72 bytes y no contener solo espacios.</span>
             }
           </div>
 
@@ -191,7 +191,9 @@
             <label for="newConfirmPassword">Confirmar contraseña *</label>
             <input id="newConfirmPassword" [type]="showPassword() ? 'text' : 'password'"
               formControlName="confirmPassword" autocomplete="new-password">
-            @if(createForm.controls.confirmPassword.touched && createForm.hasError('passwordsDoNotMatch')) {
+            @if(createForm.controls.confirmPassword.touched && createForm.controls.confirmPassword.hasError('required')) {
+              <span class="form-error">Confirma la contraseña.</span>
+            } @else if(createForm.controls.confirmPassword.touched && createForm.hasError('passwordsDoNotMatch')) {
               <span class="form-error">Las contraseñas no coinciden.</span>
             }
           </div>

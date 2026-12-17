@@ -1,10 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 
 import {
-  AbstractControl,
   FormBuilder,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators
 } from '@angular/forms';
 
@@ -12,6 +10,13 @@ import { Router, RouterLink } from '@angular/router';
 import { getApiErrorMessage } from '../../../../core/utils/api-error';
 import { AuthService } from '../../../../core/services/auth.service';
 import { RegisterRequest } from '../../../../core/models/auth.model';
+import {
+  nonBlankPassword,
+  passwordMaxBytes,
+  passwordsMatch,
+  personName,
+  phoneNumber
+} from '../../../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-register',
@@ -41,7 +46,7 @@ export class Register {
       [
         Validators.required,
         Validators.maxLength(100),
-        Validators.pattern(/\S/)
+        personName
       ]
     ],
 
@@ -50,7 +55,7 @@ export class Register {
       [
         Validators.required,
         Validators.maxLength(100),
-        Validators.pattern(/\S/)
+        personName
       ]
     ],
 
@@ -66,7 +71,7 @@ export class Register {
     phone: [
       '',
       [
-        Validators.pattern(/^[0-9+() -]{7,20}$/)
+        phoneNumber
       ]
     ],
 
@@ -80,7 +85,8 @@ export class Register {
       [
         Validators.required,
         Validators.minLength(8),
-        this.validatePasswordLength
+        nonBlankPassword,
+        passwordMaxBytes
       ]
     ],
 
@@ -90,37 +96,8 @@ export class Register {
     ]
 
   }, {
-    validators: this.validatePasswords
+    validators: passwordsMatch
   });
-
-  // VALIDAR COINCIDENCIA DE CONTRASEÑAS
-  private validatePasswords(
-    control: AbstractControl
-  ): ValidationErrors | null {
-
-    const password = control.get('password')?.value;
-    const confirmation =
-      control.get('confirmPassword')?.value;
-
-    return password === confirmation
-      ? null
-      : { passwordsDoNotMatch: true };
-
-  }
-
-  // VALIDAR LÍMITE DE BCRYPT
-  private validatePasswordLength(
-    control: AbstractControl
-  ): ValidationErrors | null {
-
-    const bytes = new TextEncoder()
-      .encode(control.value ?? '').length;
-
-    return bytes > 72
-      ? { passwordTooLong: true }
-      : null;
-
-  }
 
   // MOSTRAR U OCULTAR CONTRASEÑA
   togglePassword(): void {
