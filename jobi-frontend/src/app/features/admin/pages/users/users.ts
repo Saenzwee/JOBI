@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
@@ -30,11 +32,13 @@ import {
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ActionConfirmation, ReactiveFormsModule],
   templateUrl: './users.html',
   styleUrl: '../../admin-pages.css'
 })
 export class AdminUsers implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
   private readonly formBuilder = inject(FormBuilder);
   private readonly userService = inject(UserService);
 
@@ -144,6 +148,7 @@ export class AdminUsers implements OnInit {
       return;
     }
 
+    this.confirmation.cancel();
     this.showCreate.set(false);
     this.createForm.reset();
     this.createError.set('');
@@ -195,29 +200,37 @@ export class AdminUsers implements OnInit {
         : {})
     };
 
-    this.createError.set('');
-    this.creating.set(true);
+    this.confirmation.request({
+      title: '¿Crear usuario?',
+      message: 'Se registrará una nueva cuenta con los datos ingresados.',
+      detail: `${request.firstName} ${request.lastName}\n${request.email}`,
+      confirmLabel: 'Crear usuario'
+    }, () => {
+      if (this.creating()) return;
+      this.createError.set('');
+      this.creating.set(true);
 
-    this.userService.createUser(request).subscribe({
-      next: user => {
-        this.users.update(items => [user, ...items]);
-        this.creating.set(false);
-        this.closeCreate();
+      this.userService.createUser(request).subscribe({
+        next: user => {
+          this.users.update(items => [user, ...items]);
+          this.creating.set(false);
+          this.closeCreate();
 
-        this.success.set(
-          `Se creó la cuenta de ${user.firstName} ${user.lastName}.`
-        );
-      },
-      error: error => {
-        this.createError.set(
-          getApiErrorMessage(
-            error,
-            'No se pudo crear el usuario. Inténtalo nuevamente.'
-          )
-        );
+          this.success.set(
+            `Se creó la cuenta de ${user.firstName} ${user.lastName}.`
+          );
+        },
+        error: error => {
+          this.createError.set(
+            getApiErrorMessage(
+              error,
+              'No se pudo crear el usuario. Inténtalo nuevamente.'
+            )
+          );
 
-        this.creating.set(false);
-      }
+          this.creating.set(false);
+        }
+      });
     });
   }
 

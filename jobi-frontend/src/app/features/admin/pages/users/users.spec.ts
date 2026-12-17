@@ -1019,6 +1019,7 @@ describe('AdminUsers', () => {
   it('should prevent submission of invalid form', () => {
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).not.toHaveBeenCalled();
     expect(component.creating()).toBe(false);
@@ -1027,6 +1028,7 @@ describe('AdminUsers', () => {
   it('should mark invalid form controls as touched', () => {
 
     component.createUser();
+    component.confirmation.confirm();
 
     Object.values(component.createForm.controls)
       .forEach(control => {
@@ -1040,6 +1042,7 @@ describe('AdminUsers', () => {
     component.creating.set(true);
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).not.toHaveBeenCalled();
   });
@@ -1049,6 +1052,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).toHaveBeenCalledWith({
       firstName: 'Carlos',
@@ -1070,6 +1074,7 @@ describe('AdminUsers', () => {
     createUser.mockReturnValue(of(employer));
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1090,6 +1095,7 @@ describe('AdminUsers', () => {
     fillValidForm();
     component.createForm.patchValue(invalidValues);
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createForm.invalid).toBe(true);
     expect(createUser).not.toHaveBeenCalled();
@@ -1099,6 +1105,7 @@ describe('AdminUsers', () => {
     fillValidForm();
     component.createForm.controls.phone.setValue('');
     component.createUser();
+    component.confirmation.confirm();
 
     const request = createUser.mock.calls[0][0];
     expect(request).not.toHaveProperty('phone');
@@ -1109,6 +1116,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     const request = createUser.mock.calls[0][0];
 
@@ -1125,6 +1133,7 @@ describe('AdminUsers', () => {
     });
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1139,6 +1148,7 @@ describe('AdminUsers', () => {
 
     fillValidForm();
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.users()).toEqual([
       worker,
@@ -1153,6 +1163,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.showCreate()).toBe(false);
     expect(component.creating()).toBe(false);
@@ -1164,6 +1175,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createForm.controls.email.value)
       .toBe('');
@@ -1177,6 +1189,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.success()).toBe(
       'Se creó la cuenta de José Carlos Quispe.'
@@ -1189,6 +1202,7 @@ describe('AdminUsers', () => {
     component.createError.set('Error anterior');
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createError()).toBe('');
   });
@@ -1203,8 +1217,11 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
     component.createUser();
+    component.confirmation.confirm();
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).toHaveBeenCalledTimes(1);
     expect(component.creating()).toBe(true);
@@ -1231,6 +1248,7 @@ describe('AdminUsers', () => {
     );
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createError()).toBe(
       'El correo ya está registrado.'
@@ -1248,6 +1266,7 @@ describe('AdminUsers', () => {
     );
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createError()).toBe(
       'Correo inválido.'
@@ -1265,6 +1284,7 @@ describe('AdminUsers', () => {
       );
 
       component.createUser();
+      component.confirmation.confirm();
 
       expect(component.createError()).toBe(
         'No se pudo crear el usuario. Inténtalo nuevamente.'
@@ -1283,6 +1303,7 @@ describe('AdminUsers', () => {
       createUser.mockReturnValue(httpError(status));
 
       component.createUser();
+      component.confirmation.confirm();
 
       expect(component.createError()).not.toBe('');
       expect(component.creating()).toBe(false);
@@ -1299,6 +1320,7 @@ describe('AdminUsers', () => {
     );
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createError()).toBe(
       'No se pudo crear el usuario. Inténtalo nuevamente.'
@@ -1313,6 +1335,7 @@ describe('AdminUsers', () => {
     createUser.mockReturnValue(httpError(409));
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.showCreate()).toBe(true);
 
@@ -1328,6 +1351,7 @@ describe('AdminUsers', () => {
     createUser.mockReturnValue(httpError(500));
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.users()).toEqual(users);
   });
@@ -1342,10 +1366,12 @@ describe('AdminUsers', () => {
       .mockReturnValueOnce(of(worker));
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(component.createError()).not.toBe('');
 
     component.createUser();
+    component.confirmation.confirm();
 
     expect(createUser).toHaveBeenCalledTimes(2);
     expect(component.createError()).toBe('');
@@ -2120,6 +2146,11 @@ describe('AdminUsers', () => {
 
     fixture.detectChanges();
 
+    expect(createUser).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Crear usuario?');
+    query('.action-confirm')?.click();
+    fixture.detectChanges();
+
     expect(createUser).toHaveBeenCalledTimes(1);
     expect(component.showCreate()).toBe(false);
     expect(query('.alert-success')).not.toBeNull();
@@ -2137,6 +2168,7 @@ describe('AdminUsers', () => {
     fillValidForm();
 
     component.createUser();
+    component.confirmation.confirm();
 
     fixture.detectChanges();
 
@@ -2171,12 +2203,27 @@ describe('AdminUsers', () => {
     );
 
     component.createUser();
+    component.confirmation.confirm();
 
     fixture.detectChanges();
 
     expect(text('.modal-card .alert-error')).toBe(
       'El correo ya está registrado.'
     );
+  });
+
+
+  it('should retain the new user form when the confirmation is cancelled', () => {
+    component.openCreate();
+    fillValidForm();
+    component.createUser();
+    expect(createUser).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Crear usuario?');
+    expect(component.confirmation.prompt()?.detail).not.toContain(validForm.password);
+    component.confirmation.cancel();
+    expect(component.showCreate()).toBe(true);
+    expect(component.createForm.getRawValue()).toEqual(validForm);
+    expect(createUser).not.toHaveBeenCalled();
   });
 
 });
