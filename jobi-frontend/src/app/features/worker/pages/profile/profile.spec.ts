@@ -1152,24 +1152,44 @@ describe('WorkerProfile', () => {
     expect(component.profilePercentage()).toBe(100);
   });
 
-  it('should trim all submitted fields', () => {
+  it.each(fieldLimits)(
+    'should reject leading or trailing whitespace in $field',
+    ({ field }) => {
+      prepareCreation();
+      const control = component.form.controls[field];
+
+      for (const invalidValue of [' Texto', 'Texto ', '   ', '\tTexto']) {
+        control.setValue(invalidValue);
+        component.saveProfile();
+        expect(control.hasError('edgeWhitespace')).toBe(true);
+        expect(control.touched).toBe(true);
+        expect(profileServiceMock.createProfile).not.toHaveBeenCalled();
+      }
+    }
+  );
+
+  it.each(['123456', '@#$'])(
+    'should reject an occupation without letters: %s',
+    occupation => {
+      prepareCreation();
+      component.form.controls.occupation.setValue(occupation);
+      component.saveProfile();
+      expect(component.form.controls.occupation.hasError('pattern')).toBe(true);
+      expect(profileServiceMock.createProfile).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should preserve internal spaces, punctuation and line breaks', () => {
     prepareCreation();
-
-    component.form.setValue({
-      occupation: '  Desarrollador de software  ',
-      description: '  Estudiante de ingeniería informática  ',
-      skills: '  Java, Angular, MySQL  ',
-      experience: '  Dos años de experiencia  ',
-      practicalExperience: '  Desarrollo de aplicaciones web  ',
-      location: '  Abancay  ',
-      availability: '  TIEMPO_COMPLETO  '
-    });
-
+    const request = {
+      ...profileRequest,
+      occupation: 'Programador C++ y diseño 3D',
+      skills: 'C++, C#, Java, Angular',
+      experience: 'Proyecto 1\nProyecto 2'
+    };
+    component.form.setValue(request);
     component.saveProfile();
-
-    expect(
-      profileServiceMock.createProfile
-    ).toHaveBeenCalledWith(profileRequest);
+    expect(profileServiceMock.createProfile).toHaveBeenCalledWith(request);
   });
 
   it('should send empty strings for optional fields', () => {
@@ -1189,27 +1209,28 @@ describe('WorkerProfile', () => {
     ).toHaveBeenCalledWith(request);
   });
 
-  it('should trim whitespace-only optional fields', () => {
-    prepareCreation();
-
-    component.form.setValue({
-      occupation: 'Programador',
-      description: '   ',
-      skills: ' ',
-      experience: '\t',
-      practicalExperience: '\n',
-      location: '  ',
-      availability: ' '
-    });
-
+  it('should reject padded fields during an update', () => {
+    prepareEditing();
+    component.form.controls.location.setValue(' Abancay');
     component.saveProfile();
 
-    expect(
-      profileServiceMock.createProfile
-    ).toHaveBeenCalledWith({
-      ...emptyRequest,
-      occupation: 'Programador'
-    });
+    expect(component.form.controls.location.hasError('edgeWhitespace')).toBe(true);
+    expect(profileServiceMock.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('should render the error below an invalid optional field', () => {
+    fixture.detectChanges();
+    prepareCreation();
+    fixture.detectChanges();
+    component.form.controls.skills.setValue(' Java');
+    component.saveProfile();
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('#skills-error');
+    const field = fixture.nativeElement.querySelector('#skills');
+    expect(error?.textContent).toContain('sin espacios al inicio ni al final');
+    expect(field?.getAttribute('aria-invalid')).toBe('true');
+    expect(field?.getAttribute('aria-describedby')).toBe('skills-error');
   });
 
   it('should populate the form using the server response', () => {

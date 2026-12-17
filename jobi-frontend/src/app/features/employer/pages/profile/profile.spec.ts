@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
@@ -13,6 +13,7 @@ import { EmployerProfile } from '../../../../core/models/employer-profile.model'
 describe('EmployerProfilePage', () => {
 
   let component: EmployerProfilePage;
+  let fixture: ComponentFixture<EmployerProfilePage>;
 
   const user = {
     userId: 2,
@@ -155,7 +156,7 @@ describe('EmployerProfilePage', () => {
       ]
     });
 
-    const fixture = TestBed.createComponent(
+    fixture = TestBed.createComponent(
       EmployerProfilePage
     );
 
@@ -711,7 +712,11 @@ describe('EmployerProfilePage', () => {
     },
     {
       field: 'ruc',
-      max: 20
+      max: 11
+    },
+    {
+      field: 'description',
+      max: 2000
     },
     {
       field: 'address',
@@ -752,7 +757,7 @@ describe('EmployerProfilePage', () => {
 
       prepareCreation();
 
-      const value = 'a'.repeat(max);
+      const value = field === 'ruc' ? '1'.repeat(max) : 'a'.repeat(max);
 
       const control = component.form.controls[field];
 
@@ -864,55 +869,87 @@ describe('EmployerProfilePage', () => {
 
   });
 
-  it('should trim all profile fields', () => {
+  it.each(lengthValidations)(
+    'should reject leading or trailing whitespace in $field',
+    ({ field }) => {
+      prepareCreation();
+      const control = component.form.controls[field];
+      for (const invalidValue of [' Texto', 'Texto ', '   ']) {
+        control.setValue(invalidValue);
+        component.saveProfile();
+        expect(control.hasError('edgeWhitespace')).toBe(true);
+        expect(control.touched).toBe(true);
+        expect(profileService.createProfile).not.toHaveBeenCalled();
+      }
+    }
+  );
 
+  it.each(['1234567890', '123456789012', '20A23456789',
+    '20-23456789', ' 20123456789', '20123456789 ', '20123456789\n'])(
+    'should reject an invalid RUC %s',
+    ruc => {
+      prepareCreation();
+      component.form.controls.ruc.setValue(ruc);
+      component.saveProfile();
+      expect(component.form.controls.ruc.invalid).toBe(true);
+      expect(profileService.createProfile).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['123456', '@#$'])(
+    'should reject an employer type without letters: %s',
+    employerType => {
+      prepareCreation();
+      component.form.controls.employerType.setValue(employerType);
+      component.saveProfile();
+      expect(component.form.controls.employerType.hasError('pattern')).toBe(true);
+      expect(profileService.createProfile).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should accept the RUC as a string of exactly eleven digits', () => {
     prepareCreation();
-
-    component.form.setValue({
-      employerType: '  EMPRESA  ',
-      companyName: '  Tech Apurimac  ',
-      ruc: '  20123456789  ',
-      description: '  Desarrollo de software  ',
-      address: '  Av. Principal 123  ',
-      location: '  Abancay  '
-    });
-
+    component.form.controls.ruc.setValue('20123456789');
     component.saveProfile();
-
-    expect(profileService.createProfile)
-      .toHaveBeenCalledWith({
-        userId: 2,
-        employerType: 'EMPRESA',
-        companyName: 'Tech Apurimac',
-        ruc: '20123456789',
-        description: 'Desarrollo de software',
-        address: 'Av. Principal 123',
-        location: 'Abancay'
-      });
-
+    expect(profileService.createProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ ruc: '20123456789' })
+    );
   });
 
-  it('should omit whitespace-only optional fields', () => {
-
-    prepareCreation();
-
-    component.form.setValue({
-      employerType: 'EMPRESA',
-      companyName: '   ',
-      ruc: '   ',
-      description: '   ',
-      address: '   ',
-      location: '   '
-    });
-
+  it('should reject an invalid RUC during an update', () => {
+    prepareEditing();
+    component.form.controls.ruc.setValue('2012345678');
     component.saveProfile();
+    expect(component.form.controls.ruc.invalid).toBe(true);
+    expect(profileService.updateMyProfile).not.toHaveBeenCalled();
+  });
 
-    expect(profileService.createProfile)
-      .toHaveBeenCalledWith({
-        userId: 2,
-        employerType: 'EMPRESA'
-      });
+  it('should prevent a duplicate submission while saving', () => {
+    prepareCreation();
+    const response = new Subject<EmployerProfile>();
+    profileService.createProfile.mockReturnValue(response);
+    component.saveProfile();
+    component.saveProfile();
+    expect(profileService.createProfile).toHaveBeenCalledTimes(1);
+    response.next(profile);
+    response.complete();
+  });
 
+  it('should render the RUC validation message and input attributes', () => {
+    fixture.detectChanges();
+    prepareCreation();
+    fixture.detectChanges();
+    component.form.controls.ruc.setValue('123');
+    component.saveProfile();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('#ruc') as HTMLInputElement;
+    const error = fixture.nativeElement.querySelector('#ruc-error');
+    expect(input.maxLength).toBe(11);
+    expect(input.inputMode).toBe('numeric');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('ruc-error');
+    expect(error?.textContent).toContain('exactamente 11 dígitos numéricos');
   });
 
   it.each([

@@ -96,36 +96,68 @@
               <label for="employerType">Tipo de empleador *</label>
               <input id="employerType" formControlName="employerType" maxlength="30"
                 placeholder="Persona natural o empresa"
-                [class.invalid]="form.controls.employerType.touched && form.controls.employerType.invalid">
+                [class.invalid]="isFieldInvalid('employerType')"
+                [attr.aria-invalid]="isFieldInvalid('employerType')"
+                [attr.aria-describedby]="isFieldInvalid('employerType') ? 'employerType-error' : null">
               <small>Escribe el tipo tal como corresponde a tu cuenta (máximo 30 caracteres).</small>
-              @if(form.controls.employerType.touched && form.controls.employerType.invalid) {
-                <span class="form-error">Ingresa el tipo de empleador.</span>
+              @if(isFieldInvalid('employerType')) {
+                <span id="employerType-error" class="form-error">Ingresa el tipo de empleador. Debe contener letras, máximo 30 caracteres y sin espacios en los extremos.</span>
               }
             </div>
 
             <div class="form-field">
               <label for="companyName">Nombre comercial o empresa</label>
-              <input id="companyName" formControlName="companyName" maxlength="150">
+              <input id="companyName" formControlName="companyName" maxlength="150"
+                [class.invalid]="isFieldInvalid('companyName')"
+                [attr.aria-invalid]="isFieldInvalid('companyName')"
+                [attr.aria-describedby]="isFieldInvalid('companyName') ? 'companyName-error' : null">
+              @if(isFieldInvalid('companyName')) {
+                <span id="companyName-error" class="form-error">Máximo 150 caracteres, sin espacios al inicio ni al final.</span>
+              }
             </div>
 
             <div class="form-field">
               <label for="ruc">RUC</label>
-              <input id="ruc" formControlName="ruc" maxlength="20">
+              <input id="ruc" formControlName="ruc" maxlength="11" type="text" inputmode="numeric"
+                [class.invalid]="isFieldInvalid('ruc')"
+                [attr.aria-invalid]="isFieldInvalid('ruc')"
+                [attr.aria-describedby]="isFieldInvalid('ruc') ? 'ruc-error' : null">
+              @if(isFieldInvalid('ruc')) {
+                <span id="ruc-error" class="form-error">El RUC debe contener exactamente 11 dígitos numéricos, sin espacios.</span>
+              }
             </div>
 
             <div class="form-field">
               <label for="location">Ubicación</label>
-              <input id="location" formControlName="location" maxlength="100">
+              <input id="location" formControlName="location" maxlength="100"
+                [class.invalid]="isFieldInvalid('location')"
+                [attr.aria-invalid]="isFieldInvalid('location')"
+                [attr.aria-describedby]="isFieldInvalid('location') ? 'location-error' : null">
+              @if(isFieldInvalid('location')) {
+                <span id="location-error" class="form-error">Máximo 100 caracteres, sin espacios al inicio ni al final.</span>
+              }
             </div>
 
             <div class="form-field full-width">
               <label for="address">Dirección</label>
-              <input id="address" formControlName="address" maxlength="150">
+              <input id="address" formControlName="address" maxlength="150"
+                [class.invalid]="isFieldInvalid('address')"
+                [attr.aria-invalid]="isFieldInvalid('address')"
+                [attr.aria-describedby]="isFieldInvalid('address') ? 'address-error' : null">
+              @if(isFieldInvalid('address')) {
+                <span id="address-error" class="form-error">Máximo 150 caracteres, sin espacios al inicio ni al final.</span>
+              }
             </div>
 
             <div class="form-field full-width">
               <label for="description">Descripción</label>
-              <textarea id="description" formControlName="description" rows="4"></textarea>
+              <textarea id="description" formControlName="description" rows="4" maxlength="2000"
+                [class.invalid]="isFieldInvalid('description')"
+                [attr.aria-invalid]="isFieldInvalid('description')"
+                [attr.aria-describedby]="isFieldInvalid('description') ? 'description-error' : null"></textarea>
+              @if(isFieldInvalid('description')) {
+                <span id="description-error" class="form-error">Máximo 2000 caracteres, sin espacios al inicio ni al final.</span>
+              }
             </div>
           </div>
 

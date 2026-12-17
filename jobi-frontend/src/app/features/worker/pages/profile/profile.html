@@ -264,11 +264,13 @@
                 formControlName="occupation"
                 placeholder="Ej. Desarrollador de software"
                 maxlength="100"
-                [class.invalid]="isFieldInvalid('occupation')">
+                [class.invalid]="isFieldInvalid('occupation')"
+                [attr.aria-invalid]="isFieldInvalid('occupation')"
+                [attr.aria-describedby]="isFieldInvalid('occupation') ? 'occupation-error' : null">
 
               @if(isFieldInvalid('occupation')) {
-                <small class="field-error">
-                  Ingresa una ocupación válida.
+                <small id="occupation-error" class="field-error">
+                  Ingresa una ocupación válida: debe contener letras, máximo 100 caracteres y sin espacios en los extremos.
                 </small>
               }
 
@@ -286,8 +288,15 @@
                 rows="5"
                 maxlength="2000"
                 placeholder="Describe quién eres, tus intereses profesionales y tus objetivos laborales."
-                [class.invalid]="isFieldInvalid('description')">
+                [class.invalid]="isFieldInvalid('description')"
+                [attr.aria-invalid]="isFieldInvalid('description')"
+                [attr.aria-describedby]="isFieldInvalid('description') ? 'description-error' : null">
               </textarea>
+              @if(isFieldInvalid('description')) {
+                <small id="description-error" class="field-error">
+                  Máximo 2000 caracteres, sin espacios al inicio ni al final.
+                </small>
+              }
 
               <div class="field-footer">
 
@@ -315,8 +324,15 @@
                 rows="4"
                 maxlength="1000"
                 placeholder="Ej. Java, Angular, MySQL, comunicación, trabajo en equipo"
-                [class.invalid]="isFieldInvalid('skills')">
+                [class.invalid]="isFieldInvalid('skills')"
+                [attr.aria-invalid]="isFieldInvalid('skills')"
+                [attr.aria-describedby]="isFieldInvalid('skills') ? 'skills-error' : null">
               </textarea>
+              @if(isFieldInvalid('skills')) {
+                <small id="skills-error" class="field-error">
+                  Máximo 1000 caracteres, sin espacios al inicio ni al final.
+                </small>
+              }
 
               <div class="field-footer">
 
@@ -344,8 +360,15 @@
                 rows="5"
                 maxlength="2000"
                 placeholder="Describe tus empleos, proyectos profesionales y logros."
-                [class.invalid]="isFieldInvalid('experience')">
+                [class.invalid]="isFieldInvalid('experience')"
+                [attr.aria-invalid]="isFieldInvalid('experience')"
+                [attr.aria-describedby]="isFieldInvalid('experience') ? 'experience-error' : null">
               </textarea>
+              @if(isFieldInvalid('experience')) {
+                <small id="experience-error" class="field-error">
+                  Máximo 2000 caracteres, sin espacios al inicio ni al final.
+                </small>
+              }
 
               <div class="field-footer">
 
@@ -372,8 +395,15 @@
                 rows="5"
                 maxlength="2000"
                 placeholder="Describe trabajos por cuenta propia, servicios, proyectos personales o experiencia práctica."
-                [class.invalid]="isFieldInvalid('practicalExperience')">
+                [class.invalid]="isFieldInvalid('practicalExperience')"
+                [attr.aria-invalid]="isFieldInvalid('practicalExperience')"
+                [attr.aria-describedby]="isFieldInvalid('practicalExperience') ? 'practicalExperience-error' : null">
               </textarea>
+              @if(isFieldInvalid('practicalExperience')) {
+                <small id="practicalExperience-error" class="field-error">
+                  Máximo 2000 caracteres, sin espacios al inicio ni al final.
+                </small>
+              }
 
               <div class="field-footer">
                 <small>Esta información se considera para empleos informales.</small>
@@ -396,7 +426,14 @@
                   formControlName="location"
                   maxlength="100"
                   placeholder="Ej. Abancay"
-                  [class.invalid]="isFieldInvalid('location')">
+                  [class.invalid]="isFieldInvalid('location')"
+                  [attr.aria-invalid]="isFieldInvalid('location')"
+                  [attr.aria-describedby]="isFieldInvalid('location') ? 'location-error' : null">
+                @if(isFieldInvalid('location')) {
+                  <small id="location-error" class="field-error">
+                    Máximo 100 caracteres, sin espacios al inicio ni al final.
+                  </small>
+                }
 
               </div>
 
@@ -409,7 +446,9 @@
                 <select
                   id="availability"
                   formControlName="availability"
-                  [class.invalid]="isFieldInvalid('availability')">
+                  [class.invalid]="isFieldInvalid('availability')"
+                  [attr.aria-invalid]="isFieldInvalid('availability')"
+                  [attr.aria-describedby]="isFieldInvalid('availability') ? 'availability-error' : null">
 
                   <option value="">
                     Selecciona tu disponibilidad
@@ -425,6 +464,11 @@
                   }
 
                 </select>
+                @if(isFieldInvalid('availability')) {
+                  <small id="availability-error" class="field-error">
+                    Máximo 100 caracteres, sin espacios al inicio ni al final.
+                  </small>
+                }
 
               </div>
 

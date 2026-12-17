@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { noEdgeWhitespace } from '../../../../shared/utils/form-validators';
 
 import { EmployerProfileService } from '../../../../core/services/employer-profile.service';
 import {
@@ -35,12 +36,12 @@ export class EmployerProfilePage implements OnInit {
   readonly success = signal('');
 
   readonly form = this.formBuilder.nonNullable.group({
-    employerType: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(/\S/)]],
-    companyName: ['', [Validators.maxLength(150)]],
-    ruc: ['', [Validators.maxLength(20)]],
-    description: [''],
-    address: ['', [Validators.maxLength(150)]],
-    location: ['', [Validators.maxLength(100)]]
+    employerType: ['', [Validators.required, Validators.maxLength(30), Validators.pattern(/\p{L}/u), noEdgeWhitespace]],
+    companyName: ['', [Validators.maxLength(150), noEdgeWhitespace]],
+    ruc: ['', [Validators.maxLength(11), Validators.pattern(/^[0-9]{11}$/), noEdgeWhitespace]],
+    description: ['', [Validators.maxLength(2000), noEdgeWhitespace]],
+    address: ['', [Validators.maxLength(150), noEdgeWhitespace]],
+    location: ['', [Validators.maxLength(100), noEdgeWhitespace]]
   });
 
   readonly fullName = () => {
@@ -114,11 +115,16 @@ export class EmployerProfilePage implements OnInit {
   }
 
   saveProfile(): void {
+    if (this.saving()) {
+      return;
+    }
+
     this.submitError.set('');
     this.success.set('');
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.submitError.set('Revisa los campos del formulario.');
       return;
     }
 
@@ -181,6 +187,11 @@ export class EmployerProfilePage implements OnInit {
         this.saving.set(false);
       }
     });
+  }
+
+  isFieldInvalid(field: keyof EmployerProfileUpdateRequest): boolean {
+    const control = this.form.controls[field];
+    return control.invalid && (control.touched || control.dirty);
   }
 
   private setFormValues(profile: EmployerProfile): void {

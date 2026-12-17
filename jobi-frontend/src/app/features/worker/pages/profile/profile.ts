@@ -14,6 +14,7 @@ import {
 
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { noEdgeWhitespace } from '../../../../shared/utils/form-validators';
 
 import { AuthService } from '../../../../core/services/auth.service';
 
@@ -121,49 +122,56 @@ export class Profile implements OnInit {
       [
         Validators.required,
         Validators.maxLength(100),
-        Validators.pattern(/\S/)
+        Validators.pattern(/\p{L}/u),
+        noEdgeWhitespace
       ]
     ],
 
     description: [
       '',
       [
-        Validators.maxLength(2000)
+        Validators.maxLength(2000),
+        noEdgeWhitespace
       ]
     ],
 
     skills: [
       '',
       [
-        Validators.maxLength(1000)
+        Validators.maxLength(1000),
+        noEdgeWhitespace
       ]
     ],
 
     experience: [
       '',
       [
-        Validators.maxLength(2000)
+        Validators.maxLength(2000),
+        noEdgeWhitespace
       ]
     ],
 
     practicalExperience: [
       '',
       [
-        Validators.maxLength(2000)
+        Validators.maxLength(2000),
+        noEdgeWhitespace
       ]
     ],
 
     location: [
       '',
       [
-        Validators.maxLength(100)
+        Validators.maxLength(100),
+        noEdgeWhitespace
       ]
     ],
 
     availability: [
       '',
       [
-        Validators.maxLength(100)
+        Validators.maxLength(100),
+        noEdgeWhitespace
       ]
     ]
 
