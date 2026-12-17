@@ -1383,6 +1383,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(
       applicationServiceMock.replaceMyApplicationCv
@@ -1402,6 +1403,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(
       applicationServiceMock.replaceMyApplicationCv
@@ -1418,6 +1420,7 @@ describe('WorkerApplications', () => {
       informalApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(input.value).toBe('');
 
@@ -1439,6 +1442,7 @@ describe('WorkerApplications', () => {
       },
       event
     );
+    component.confirmation.confirm();
 
     expect(input.value).toBe('');
 
@@ -1460,6 +1464,7 @@ describe('WorkerApplications', () => {
       );
 
       component.replaceCv(application, event);
+      component.confirmation.confirm();
 
       expect(input.value).toBe('');
 
@@ -1478,6 +1483,7 @@ describe('WorkerApplications', () => {
   it('should reject an empty replacement CV', () => {
     const { input, event } = createFileEvent(createPdf('cv.pdf', 0));
     component.replaceCv(pendingApplication, event);
+    component.confirmation.confirm();
     expect(component.cvError()).toBe('El CV no puede estar vacío.');
     expect(input.value).toBe('');
     expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
@@ -1487,6 +1493,7 @@ describe('WorkerApplications', () => {
     const { input, event } = createFileEvent(createPdf());
     component.replacingCvId.set(pendingApplication.id);
     component.replaceCv(pendingApplication, event);
+    component.confirmation.confirm();
     expect(input.value).toBe('');
     expect(component.replacingCvId()).toBe(pendingApplication.id);
     expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
@@ -1505,6 +1512,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.cvError()).toBe(
       'El CV no puede superar los 5 MiB.'
@@ -1534,6 +1542,7 @@ describe('WorkerApplications', () => {
         pendingApplication,
         event
       );
+      component.confirmation.confirm();
 
       expect(
         applicationServiceMock.replaceMyApplicationCv
@@ -1566,6 +1575,7 @@ describe('WorkerApplications', () => {
         pendingApplication,
         event
       );
+      component.confirmation.confirm();
 
       expect(component.cvError()).toBe(
         'Adjunta un archivo PDF válido.'
@@ -1597,6 +1607,7 @@ describe('WorkerApplications', () => {
         pendingApplication,
         event
       );
+      component.confirmation.confirm();
 
       expect(
         applicationServiceMock.replaceMyApplicationCv
@@ -1620,6 +1631,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(
       applicationServiceMock.replaceMyApplicationCv
@@ -1641,6 +1653,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(
       component.applications().find(
@@ -1661,6 +1674,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.applications()).toEqual([
       replacementResponse,
@@ -1680,6 +1694,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.success()).toBe(
       'El CV se reemplazó correctamente.'
@@ -1696,6 +1711,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(input.value).toBe('');
   });
@@ -1710,6 +1726,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.replacingCvId())
       .toBeNull();
@@ -1727,6 +1744,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.cvError()).toBe('');
   });
@@ -1746,6 +1764,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.replacingCvId())
       .toBe(pendingApplication.id);
@@ -1775,6 +1794,7 @@ describe('WorkerApplications', () => {
       },
       event
     );
+    component.confirmation.confirm();
 
     expect(
       applicationServiceMock.replaceMyApplicationCv
@@ -1843,6 +1863,7 @@ describe('WorkerApplications', () => {
         pendingApplication,
         event
       );
+      component.confirmation.confirm();
 
       expect(component.cvError()).toBe(message);
 
@@ -1873,6 +1894,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(component.cvError()).toBe(
       'No se pudo reemplazar el CV. Inténtalo nuevamente.'
@@ -1901,6 +1923,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       event
     );
+    component.confirmation.confirm();
 
     expect(
       component.applications().find(
@@ -1924,6 +1947,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       first.event
     );
+    component.confirmation.confirm();
 
     expect(component.cvError()).not.toBe('');
 
@@ -1936,6 +1960,7 @@ describe('WorkerApplications', () => {
       pendingApplication,
       second.event
     );
+    component.confirmation.confirm();
 
     expect(component.cvError()).toBe('');
 
@@ -1945,6 +1970,18 @@ describe('WorkerApplications', () => {
 
     expect(component.replacingCvId())
       .toBeNull();
+  });
+
+
+  it('should not upload a replacement CV until confirmed and reset the input on cancel', () => {
+    const file = createPdf();
+    const { input, event } = createFileEvent(file);
+    component.replaceCv(pendingApplication, event);
+    expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.detail).toBe(file.name);
+    component.confirmation.cancel();
+    expect(input.value).toBe('');
+    expect(applicationServiceMock.replaceMyApplicationCv).not.toHaveBeenCalled();
   });
 
 });

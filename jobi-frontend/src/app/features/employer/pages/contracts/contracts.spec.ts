@@ -636,6 +636,7 @@ describe('EmployerContracts', () => {
   it('should require a selected application', () => {
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe(
       'Selecciona una postulación aceptada.'
@@ -651,6 +652,7 @@ describe('EmployerContracts', () => {
     component.openCreateForm(application);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.form.invalid).toBe(true);
 
@@ -669,6 +671,7 @@ describe('EmployerContracts', () => {
     component.form.controls.startDate.setValue('');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(
       component.form.controls.startDate.hasError('required')
@@ -697,6 +700,7 @@ describe('EmployerContracts', () => {
     component.form.controls.salary.setValue(salary);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.form.controls.salary.invalid)
       .toBe(true);
@@ -722,6 +726,7 @@ describe('EmployerContracts', () => {
       .toBe(true);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith(
@@ -740,6 +745,7 @@ describe('EmployerContracts', () => {
       .setValue('a'.repeat(5001));
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(
       component.form.controls.conditions.hasError('maxlength')
@@ -760,6 +766,7 @@ describe('EmployerContracts', () => {
     expect(component.form.valid).toBe(true);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith(
@@ -778,6 +785,7 @@ describe('EmployerContracts', () => {
       .setValue('2026-12-14');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe(
       'La fecha de término no puede ser anterior a la fecha de inicio.'
@@ -796,6 +804,7 @@ describe('EmployerContracts', () => {
       .setValue('2026-12-15');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith(
@@ -812,12 +821,14 @@ describe('EmployerContracts', () => {
       prepareValidForm();
       component.form.controls.startDate.setValue(date);
       component.createContract();
+      component.confirmation.confirm();
       expect(component.form.controls.startDate.hasError('invalidDate')).toBe(true);
       expect(contractService.createContract).not.toHaveBeenCalled();
 
       component.form.controls.startDate.setValue('2026-12-15');
       component.form.controls.endDate.setValue(date);
       component.createContract();
+      component.confirmation.confirm();
       expect(component.form.controls.endDate.hasError('invalidDate')).toBe(true);
       expect(contractService.createContract).not.toHaveBeenCalled();
     }
@@ -839,6 +850,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     component.form.patchValue({ startDate: '2024-02-29', endDate: '2024-02-29' });
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).toHaveBeenCalledWith(
       expect.objectContaining({ startDate: '2024-02-29', endDate: '2024-02-29' })
     );
@@ -849,6 +861,7 @@ describe('EmployerContracts', () => {
       prepareValidForm();
       component.form.controls.salary.setValue(salary);
       component.createContract();
+      component.confirmation.confirm();
       expect(component.form.controls.salary.invalid).toBe(true);
       expect(contractService.createContract).not.toHaveBeenCalled();
     }
@@ -858,6 +871,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     component.form.controls.salary.setValue(1250.5);
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).toHaveBeenCalledWith(
       expect.objectContaining({ salary: 1250.5 })
     );
@@ -887,6 +901,7 @@ describe('EmployerContracts', () => {
     expect(endDate.getAttribute('aria-invalid')).toBe('true');
     expect(fixture.nativeElement.querySelector('#endDate-error')?.textContent).toContain('posterior');
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).not.toHaveBeenCalled();
 
     salary.value = '1500.50';
@@ -899,6 +914,7 @@ describe('EmployerContracts', () => {
     expect(fixture.nativeElement.querySelector('#salary-error')).toBeNull();
     expect(fixture.nativeElement.querySelector('#endDate-error')).toBeNull();
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).toHaveBeenCalledWith(
       expect.objectContaining({ salary: 1500.5, endDate: '2026-12-15' })
     );
@@ -915,6 +931,7 @@ describe('EmployerContracts', () => {
       component.selectedApplication.set(unavailable);
       component.form.controls.salary.setValue('1500');
       component.createContract();
+      component.confirmation.confirm();
       expect(contractService.createContract).not.toHaveBeenCalled();
     }
   );
@@ -926,6 +943,7 @@ describe('EmployerContracts', () => {
     component.selectedApplication.set(application);
     component.form.controls.salary.setValue('1500');
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).not.toHaveBeenCalled();
   });
 
@@ -947,6 +965,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     component.contracts.set([contract]);
     component.createContract();
+    component.confirmation.confirm();
     expect(component.actionError()).toContain('otro contrato');
     expect(contractService.createContract).not.toHaveBeenCalled();
   });
@@ -955,6 +974,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     component.applications.set([{ ...application, status: 'CANCELADA' }]);
     component.createContract();
+    component.confirmation.confirm();
     expect(component.actionError()).toContain('aceptada');
     expect(contractService.createContract).not.toHaveBeenCalled();
   });
@@ -964,7 +984,9 @@ describe('EmployerContracts', () => {
     const response = new Subject<Contract>();
     contractService.createContract.mockReturnValue(response);
     component.createContract();
+    component.confirmation.confirm();
     component.createContract();
+    component.confirmation.confirm();
     component.openCreateForm(secondApplication);
     expect(component.selectedApplication()).toEqual(application);
     expect(contractService.createContract).toHaveBeenCalledTimes(1);
@@ -977,6 +999,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     contractService.createContract.mockReturnValue(of({ ...contract, jobOfferId: secondOffer.id }));
     component.createContract();
+    component.confirmation.confirm();
     expect(component.contracts()).toEqual([]);
     expect(component.actionError()).toContain('no coincide');
   });
@@ -990,6 +1013,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith({
@@ -1022,6 +1046,7 @@ describe('EmployerContracts', () => {
     component.form.controls.endDate.setValue('');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith({
@@ -1040,6 +1065,7 @@ describe('EmployerContracts', () => {
     component.form.controls.conditions.setValue('');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith({
@@ -1056,6 +1082,7 @@ describe('EmployerContracts', () => {
       prepareValidForm();
       component.form.controls.conditions.setValue(conditions);
       component.createContract();
+      component.confirmation.confirm();
       expect(component.form.controls.conditions.hasError('edgeWhitespace')).toBe(true);
       expect(component.actionError()).toBe('Revisa los campos del formulario.');
       expect(contractService.createContract).not.toHaveBeenCalled();
@@ -1066,6 +1093,7 @@ describe('EmployerContracts', () => {
     prepareValidForm();
     component.form.controls.conditions.setValue('Trabajo presencial\nHorario flexible');
     component.createContract();
+    component.confirmation.confirm();
     expect(contractService.createContract).toHaveBeenCalledWith(
       expect.objectContaining({ conditions: 'Trabajo presencial\nHorario flexible' })
     );
@@ -1079,6 +1107,7 @@ describe('EmployerContracts', () => {
     component.form.controls.conditions.setValue('');
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(contractService.createContract)
       .toHaveBeenCalledWith({
@@ -1096,6 +1125,7 @@ describe('EmployerContracts', () => {
     component.contracts.set([secondContract]);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.contracts()).toEqual([
       contract,
@@ -1114,6 +1144,7 @@ describe('EmployerContracts', () => {
     ]);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.applicationsWithContract())
       .toEqual([secondApplication]);
@@ -1132,6 +1163,7 @@ describe('EmployerContracts', () => {
     );
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.contracts()).toEqual([]);
 
@@ -1158,6 +1190,7 @@ describe('EmployerContracts', () => {
     );
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.contracts()).toEqual([]);
 
@@ -1179,6 +1212,7 @@ describe('EmployerContracts', () => {
       .mockReturnValue(response);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
 
@@ -1202,6 +1236,7 @@ describe('EmployerContracts', () => {
       .mockReturnValue(response);
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe('');
     expect(component.success()).toBe('');
@@ -1239,6 +1274,7 @@ describe('EmployerContracts', () => {
       );
 
       component.createContract();
+      component.confirmation.confirm();
 
       expect(component.actionError()).toBe(message);
       expect(component.saving()).toBe(false);
@@ -1260,6 +1296,7 @@ describe('EmployerContracts', () => {
     );
 
     component.createContract();
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe(
       'No se pudo crear el contrato. Inténtalo nuevamente.'
@@ -1281,6 +1318,7 @@ describe('EmployerContracts', () => {
     ]);
 
     component.updateStatus(contract, 'CANCELADO');
+    component.confirmation.confirm();
 
     expect(contractService.updateStatus)
       .toHaveBeenCalledWith(1, 'CANCELADO');
@@ -1312,6 +1350,7 @@ describe('EmployerContracts', () => {
       activeContract,
       'FINALIZADO'
     );
+    component.confirmation.confirm();
 
     expect(contractService.updateStatus)
       .toHaveBeenCalledWith(1, 'FINALIZADO');
@@ -1335,6 +1374,7 @@ describe('EmployerContracts', () => {
     component.contracts.set([contract]);
 
     component.updateStatus(contract, 'CANCELADO');
+    component.confirmation.confirm();
 
     expect(component.busyContractId()).toBe(1);
 
@@ -1360,6 +1400,7 @@ describe('EmployerContracts', () => {
       .mockReturnValue(response);
 
     component.updateStatus(contract, 'CANCELADO');
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe('');
     expect(component.success()).toBe('');
@@ -1401,6 +1442,7 @@ describe('EmployerContracts', () => {
       );
 
       component.updateStatus(contract, 'CANCELADO');
+      component.confirmation.confirm();
 
       expect(component.actionError()).toBe(message);
 
@@ -1422,6 +1464,7 @@ describe('EmployerContracts', () => {
     );
 
     component.updateStatus(contract, 'CANCELADO');
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe(
       'No se pudo actualizar el estado del contrato.'
@@ -1575,6 +1618,31 @@ describe('EmployerContracts', () => {
     expect(component.formatDate('invalid-date'))
       .toBe('Fecha no disponible');
 
+  });
+
+
+  it('should wait for confirmation before creating a contract', () => {
+    prepareValidForm();
+    const values = component.form.getRawValue();
+    component.createContract();
+    expect(contractService.createContract).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Crear contrato laboral?');
+    component.confirmation.cancel();
+    expect(component.form.getRawValue()).toEqual(values);
+    expect(component.selectedApplication()).not.toBeNull();
+    component.createContract();
+    component.confirmation.confirm();
+    expect(contractService.createContract).toHaveBeenCalledTimes(1);
+  });
+
+  it('should leave a contract unchanged if the cancellation prompt is dismissed', () => {
+    component.contracts.set([contract]);
+    component.updateStatus(contract, 'CANCELADO');
+    expect(component.confirmation.prompt()?.danger).toBe(true);
+    expect(contractService.updateStatus).not.toHaveBeenCalled();
+    component.confirmation.cancel();
+    expect(component.contracts()).toEqual([contract]);
+    expect(contractService.updateStatus).not.toHaveBeenCalled();
   });
 
 });

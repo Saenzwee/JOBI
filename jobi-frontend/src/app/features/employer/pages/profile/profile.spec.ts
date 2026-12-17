@@ -660,6 +660,7 @@ describe('EmployerProfilePage', () => {
   it('should reject an empty form', () => {
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.form.invalid).toBe(true);
 
@@ -690,6 +691,7 @@ describe('EmployerProfilePage', () => {
         .setValue(employerType);
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(
         component.form.controls.employerType.invalid
@@ -739,6 +741,7 @@ describe('EmployerProfilePage', () => {
       control.setValue('a'.repeat(max + 1));
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(control.hasError('maxlength'))
         .toBe(true);
@@ -766,6 +769,7 @@ describe('EmployerProfilePage', () => {
       expect(control.valid).toBe(true);
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(profileService.createProfile)
         .toHaveBeenCalledWith(
@@ -785,6 +789,7 @@ describe('EmployerProfilePage', () => {
       .setValue('');
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.form.invalid).toBe(true);
 
@@ -801,6 +806,7 @@ describe('EmployerProfilePage', () => {
       .mockReturnValue(null);
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.submitError()).toBe(
       'No se pudo identificar al empleador autenticado.'
@@ -825,6 +831,7 @@ describe('EmployerProfilePage', () => {
     prepareCreation();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(profileService.createProfile)
       .toHaveBeenCalledWith({
@@ -860,6 +867,7 @@ describe('EmployerProfilePage', () => {
       .setValue('EMPRESA');
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(profileService.createProfile)
       .toHaveBeenCalledWith({
@@ -877,6 +885,7 @@ describe('EmployerProfilePage', () => {
       for (const invalidValue of [' Texto', 'Texto ', '   ']) {
         control.setValue(invalidValue);
         component.saveProfile();
+        component.confirmation.confirm();
         expect(control.hasError('edgeWhitespace')).toBe(true);
         expect(control.touched).toBe(true);
         expect(profileService.createProfile).not.toHaveBeenCalled();
@@ -891,6 +900,7 @@ describe('EmployerProfilePage', () => {
       prepareCreation();
       component.form.controls.ruc.setValue(ruc);
       component.saveProfile();
+      component.confirmation.confirm();
       expect(component.form.controls.ruc.invalid).toBe(true);
       expect(profileService.createProfile).not.toHaveBeenCalled();
     }
@@ -902,6 +912,7 @@ describe('EmployerProfilePage', () => {
       prepareCreation();
       component.form.controls.employerType.setValue(employerType);
       component.saveProfile();
+      component.confirmation.confirm();
       expect(component.form.controls.employerType.hasError('pattern')).toBe(true);
       expect(profileService.createProfile).not.toHaveBeenCalled();
     }
@@ -911,6 +922,7 @@ describe('EmployerProfilePage', () => {
     prepareCreation();
     component.form.controls.ruc.setValue('20123456789');
     component.saveProfile();
+    component.confirmation.confirm();
     expect(profileService.createProfile).toHaveBeenCalledWith(
       expect.objectContaining({ ruc: '20123456789' })
     );
@@ -920,6 +932,7 @@ describe('EmployerProfilePage', () => {
     prepareEditing();
     component.form.controls.ruc.setValue('2012345678');
     component.saveProfile();
+    component.confirmation.confirm();
     expect(component.form.controls.ruc.invalid).toBe(true);
     expect(profileService.updateMyProfile).not.toHaveBeenCalled();
   });
@@ -929,7 +942,9 @@ describe('EmployerProfilePage', () => {
     const response = new Subject<EmployerProfile>();
     profileService.createProfile.mockReturnValue(response);
     component.saveProfile();
+    component.confirmation.confirm();
     component.saveProfile();
+    component.confirmation.confirm();
     expect(profileService.createProfile).toHaveBeenCalledTimes(1);
     response.next(profile);
     response.complete();
@@ -941,6 +956,7 @@ describe('EmployerProfilePage', () => {
     fixture.detectChanges();
     component.form.controls.ruc.setValue('123');
     component.saveProfile();
+    component.confirmation.confirm();
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector('#ruc') as HTMLInputElement;
@@ -967,6 +983,7 @@ describe('EmployerProfilePage', () => {
       component.form.controls[field].setValue('');
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       const request =
         profileService.createProfile.mock.calls[0][0];
@@ -985,6 +1002,7 @@ describe('EmployerProfilePage', () => {
     component.loadError.set('Error anterior');
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.loadError()).toBe('');
 
@@ -1001,6 +1019,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
 
@@ -1027,6 +1046,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.submitError()).toBe('');
     expect(component.success()).toBe('');
@@ -1057,6 +1077,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(profileService.updateMyProfile)
       .toHaveBeenCalledWith({
@@ -1090,6 +1111,7 @@ describe('EmployerProfilePage', () => {
     prepareEditing();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     const request =
       profileService.updateMyProfile.mock.calls[0][0];
@@ -1112,6 +1134,7 @@ describe('EmployerProfilePage', () => {
     });
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(profileService.updateMyProfile)
       .toHaveBeenCalledWith({
@@ -1131,6 +1154,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
 
@@ -1157,6 +1181,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.profile()).toBeNull();
 
@@ -1183,6 +1208,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.profile()).toEqual(profile);
 
@@ -1226,6 +1252,7 @@ describe('EmployerProfilePage', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.submitError()).toBe(message);
 
@@ -1251,6 +1278,7 @@ describe('EmployerProfilePage', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.submitError()).toBe(
         'No se pudo crear el perfil. Revisa los datos e inténtalo nuevamente.'
@@ -1272,6 +1300,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.submitError()).toBe(
       'No se pudo crear el perfil. Revisa los datos e inténtalo nuevamente.'
@@ -1296,6 +1325,7 @@ describe('EmployerProfilePage', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.submitError()).toBe(message);
 
@@ -1321,6 +1351,7 @@ describe('EmployerProfilePage', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.submitError()).toBe(
         'No se pudo actualizar el perfil. Revisa los datos e inténtalo nuevamente.'
@@ -1342,6 +1373,7 @@ describe('EmployerProfilePage', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.submitError()).toBe(
       'No se pudo actualizar el perfil. Revisa los datos e inténtalo nuevamente.'
@@ -1351,6 +1383,21 @@ describe('EmployerProfilePage', () => {
 
     expect(component.profile()).toEqual(profile);
 
+  });
+
+
+  it('should confirm employer profile changes before saving', () => {
+    prepareEditing();
+    const values = component.form.getRawValue();
+    component.saveProfile();
+    expect(profileService.updateMyProfile).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Guardar cambios?');
+    component.confirmation.cancel();
+    expect(component.form.getRawValue()).toEqual(values);
+    expect(component.showForm()).toBe(true);
+    component.saveProfile();
+    component.confirmation.confirm();
+    expect(profileService.updateMyProfile).toHaveBeenCalledTimes(1);
   });
 
 });

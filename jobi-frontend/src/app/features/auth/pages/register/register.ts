@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { Component, inject, signal } from '@angular/core';
 
 import {
@@ -21,12 +23,15 @@ import {
 @Component({
   selector: 'app-register',
   imports: [
+    ActionConfirmation,
     ReactiveFormsModule,
     RouterLink
   ],
   templateUrl: './register.html',
 })
 export class Register {
+  readonly confirmation = new ConfirmationAction();
+
 
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
@@ -127,9 +132,6 @@ export class Register {
 
     }
 
-    this.loading.set(true);
-    this.error.set('');
-
     const data = this.form.getRawValue();
 
     const request: RegisterRequest = {
@@ -143,50 +145,60 @@ export class Register {
 
     };
 
-    this.authService.register(request).subscribe({
+    this.confirmation.request({
+      title: '¿Crear tu cuenta?',
+      message: 'Confirma tus datos para registrarte en JOBI.',
+      detail: `${request.firstName} ${request.lastName}\n${request.email}`,
+      confirmLabel: 'Crear cuenta'
+    }, () => {
+      if (this.loading() || this.success()) return;
+      this.loading.set(true);
+      this.error.set('');
 
-      next: () => {
+      this.authService.register(request).subscribe({
 
-        this.loading.set(false);
-        this.success.set(true);
-        this.form.reset();
+        next: () => {
 
-      },
+          this.loading.set(false);
+          this.success.set(true);
+          this.form.reset();
 
-      error: (err) => {
+        },
 
-        this.loading.set(false);
+        error: (err) => {
 
-        if (err.status === 409) {
+          this.loading.set(false);
 
-          this.error.set(
-            'El correo electrónico ya se encuentra registrado.'
-          );
+          if (err.status === 409) {
 
-        } else if (err.status === 400) {
+            this.error.set(
+              'El correo electrónico ya se encuentra registrado.'
+            );
 
-          this.error.set(
-            getApiErrorMessage(err,'Verifica los datos ingresados.')
-          );
+          } else if (err.status === 400) {
 
-        } else if (err.status === 0) {
+            this.error.set(
+              getApiErrorMessage(err,'Verifica los datos ingresados.')
+            );
 
-          this.error.set(
-            'No se pudo conectar con el servidor.'
-          );
+          } else if (err.status === 0) {
 
-        } else {
+            this.error.set(
+              'No se pudo conectar con el servidor.'
+            );
 
-          this.error.set(
-            'No se pudo crear la cuenta. Inténtalo nuevamente.'
-          );
+          } else {
+
+            this.error.set(
+              'No se pudo crear la cuenta. Inténtalo nuevamente.'
+            );
+
+          }
 
         }
 
-      }
-
+      });
     });
-
   }
 
   goToLogin(): void {

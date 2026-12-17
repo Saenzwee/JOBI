@@ -873,6 +873,7 @@ describe('WorkerProfile', () => {
       component.form.patchValue({ occupation });
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.form.invalid).toBe(true);
 
@@ -910,6 +911,7 @@ describe('WorkerProfile', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(
         component.form.controls[field].invalid
@@ -960,6 +962,7 @@ describe('WorkerProfile', () => {
     component.form.reset();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     Object.values(component.form.controls)
       .forEach(control => {
@@ -975,6 +978,7 @@ describe('WorkerProfile', () => {
     });
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.updateProfile
@@ -1061,6 +1065,7 @@ describe('WorkerProfile', () => {
     component.saving.set(true);
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1073,6 +1078,7 @@ describe('WorkerProfile', () => {
     component.loading.set(true);
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1085,6 +1091,7 @@ describe('WorkerProfile', () => {
     component.errorCarga.set('Error de carga');
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1097,6 +1104,7 @@ describe('WorkerProfile', () => {
     component.editing.set(false);
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1111,6 +1119,7 @@ describe('WorkerProfile', () => {
     prepareCreation();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1127,6 +1136,7 @@ describe('WorkerProfile', () => {
     prepareCreation();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.success()).toBe(
       'Tu perfil profesional se creó correctamente.'
@@ -1137,6 +1147,7 @@ describe('WorkerProfile', () => {
     prepareCreation();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.editing()).toBe(false);
     expect(component.saving()).toBe(false);
@@ -1147,6 +1158,7 @@ describe('WorkerProfile', () => {
     prepareCreation();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.hasProfile()).toBe(true);
     expect(component.profilePercentage()).toBe(100);
@@ -1161,6 +1173,7 @@ describe('WorkerProfile', () => {
       for (const invalidValue of [' Texto', 'Texto ', '   ', '\tTexto']) {
         control.setValue(invalidValue);
         component.saveProfile();
+        component.confirmation.confirm();
         expect(control.hasError('edgeWhitespace')).toBe(true);
         expect(control.touched).toBe(true);
         expect(profileServiceMock.createProfile).not.toHaveBeenCalled();
@@ -1174,6 +1187,7 @@ describe('WorkerProfile', () => {
       prepareCreation();
       component.form.controls.occupation.setValue(occupation);
       component.saveProfile();
+      component.confirmation.confirm();
       expect(component.form.controls.occupation.hasError('pattern')).toBe(true);
       expect(profileServiceMock.createProfile).not.toHaveBeenCalled();
     }
@@ -1189,6 +1203,7 @@ describe('WorkerProfile', () => {
     };
     component.form.setValue(request);
     component.saveProfile();
+    component.confirmation.confirm();
     expect(profileServiceMock.createProfile).toHaveBeenCalledWith(request);
   });
 
@@ -1203,6 +1218,7 @@ describe('WorkerProfile', () => {
     component.form.reset(request);
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1213,6 +1229,7 @@ describe('WorkerProfile', () => {
     prepareEditing();
     component.form.controls.location.setValue(' Abancay');
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.form.controls.location.hasError('edgeWhitespace')).toBe(true);
     expect(profileServiceMock.updateProfile).not.toHaveBeenCalled();
@@ -1224,6 +1241,7 @@ describe('WorkerProfile', () => {
     fixture.detectChanges();
     component.form.controls.skills.setValue(' Java');
     component.saveProfile();
+    component.confirmation.confirm();
     fixture.detectChanges();
 
     const error = fixture.nativeElement.querySelector('#skills-error');
@@ -1246,6 +1264,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.profile()).toEqual(response);
 
@@ -1264,6 +1283,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
     expect(component.form.disabled).toBe(true);
@@ -1285,7 +1305,9 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.createProfile
@@ -1308,6 +1330,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.error()).toBe('');
     expect(component.success()).toBe('');
@@ -1324,6 +1347,7 @@ describe('WorkerProfile', () => {
     prepareEditing();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.updateProfile
@@ -1338,6 +1362,7 @@ describe('WorkerProfile', () => {
     prepareEditing();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.success()).toBe(
       'Tu perfil profesional se actualizó correctamente.'
@@ -1363,6 +1388,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.updateProfile
@@ -1379,6 +1405,7 @@ describe('WorkerProfile', () => {
     prepareEditing();
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.editing()).toBe(false);
     expect(component.saving()).toBe(false);
@@ -1395,6 +1422,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
     expect(component.form.disabled).toBe(true);
@@ -1416,7 +1444,9 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(
       profileServiceMock.updateProfile
@@ -1476,6 +1506,7 @@ describe('WorkerProfile', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.error()).toBe(message);
       expect(component.saving()).toBe(false);
@@ -1497,6 +1528,7 @@ describe('WorkerProfile', () => {
       );
 
       component.saveProfile();
+      component.confirmation.confirm();
 
       expect(component.error()).toBe(message);
       expect(component.saving()).toBe(false);
@@ -1515,6 +1547,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.error()).toBe(
       'Ocurrió un error al guardar tu perfil.'
@@ -1532,6 +1565,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.error()).toBe(
       'Ocurrió un error al guardar tu perfil.'
@@ -1548,6 +1582,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.form.getRawValue()).toEqual(
       profileRequest
@@ -1562,6 +1597,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.error()).not.toBe('');
 
@@ -1570,6 +1606,7 @@ describe('WorkerProfile', () => {
     );
 
     component.saveProfile();
+    component.confirmation.confirm();
 
     expect(component.error()).toBe('');
     expect(component.profile()).toEqual(workerProfile);
@@ -1629,6 +1666,21 @@ describe('WorkerProfile', () => {
     expect(
       component.getAvailabilityLabel('LUNES_A_VIERNES')
     ).toBe('LUNES A VIERNES');
+  });
+
+
+  it('should confirm a worker profile before saving and keep inputs on cancellation', () => {
+    prepareCreation();
+    const values = component.form.getRawValue();
+    component.saveProfile();
+    expect(profileServiceMock.createProfile).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.confirmLabel).toBe('Guardar perfil');
+    component.confirmation.cancel();
+    expect(component.form.getRawValue()).toEqual(values);
+    expect(component.editing()).toBe(true);
+    component.saveProfile();
+    component.confirmation.confirm();
+    expect(profileServiceMock.createProfile).toHaveBeenCalledTimes(1);
   });
 
 });

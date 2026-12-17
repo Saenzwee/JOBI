@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
@@ -24,11 +26,13 @@ import {
 @Component({
   selector: 'app-employer-job-offers',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ActionConfirmation, ReactiveFormsModule, RouterLink],
   templateUrl: './job-offers.html',
   styleUrl: '../../employer-pages.css'
 })
 export class EmployerJobOffers implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly contextService = inject(EmployerContextService);
@@ -241,32 +245,40 @@ export class EmployerJobOffers implements OnInit {
       employmentType: values.employmentType
     };
 
-    this.saving.set(true);
-    this.jobOfferService.createJobOffer(request).subscribe({
-      next: offer => {
-        if (offer.employerId !== employerId) {
+    this.confirmation.request({
+      title: '¿Publicar oferta laboral?',
+      message: 'La oferta quedará publicada y los trabajadores podrán consultarla y postular.',
+      detail: `${request.title}\n${request.location} · ${this.formatEmploymentType(request.employmentType)}`,
+      confirmLabel: 'Publicar oferta'
+    }, () => {
+      if (this.saving() || this.employerId() !== employerId) return;
+      this.saving.set(true);
+      this.jobOfferService.createJobOffer(request).subscribe({
+        next: offer => {
+          if (offer.employerId !== employerId) {
+            this.formError.set(
+              'El servidor devolvió una oferta asociada a otro perfil. No se agregará a tu lista.'
+            );
+            this.saving.set(false);
+            return;
+          }
+
+          this.offers.update(items => [offer, ...items]);
+          this.form.reset();
+          this.showForm.set(false);
+          this.success.set('La oferta se publicó correctamente.');
+          this.saving.set(false);
+        },
+        error: error => {
           this.formError.set(
-            'El servidor devolvió una oferta asociada a otro perfil. No se agregará a tu lista.'
+            getApiErrorMessage(
+              error,
+              'No se pudo publicar la oferta. Inténtalo nuevamente.'
+            )
           );
           this.saving.set(false);
-          return;
         }
-
-        this.offers.update(items => [offer, ...items]);
-        this.form.reset();
-        this.showForm.set(false);
-        this.success.set('La oferta se publicó correctamente.');
-        this.saving.set(false);
-      },
-      error: error => {
-        this.formError.set(
-          getApiErrorMessage(
-            error,
-            'No se pudo publicar la oferta. Inténtalo nuevamente.'
-          )
-        );
-        this.saving.set(false);
-      }
+      });
     });
   }
 
@@ -286,28 +298,36 @@ export class EmployerJobOffers implements OnInit {
       return;
     }
 
-    this.employmentTypeError.set('');
-    this.savingEmploymentType.set(true);
-    this.jobOfferService.updateEmploymentType(
-      offer.id,
-      employmentType
-    ).subscribe({
-      next: updated => {
-        this.applyUpdatedOffer(updated);
-        this.selectedEmploymentType.set(updated.employmentType ?? '');
-        this.success.set('El tipo de empleo se actualizó correctamente.');
-        this.savingEmploymentType.set(false);
-      },
-      error: error => {
-        this.employmentTypeError.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'No se puede cambiar el tipo de empleo porque la oferta ya tiene postulaciones.'
-            : error instanceof HttpErrorResponse && error.status === 403
-              ? 'No tienes permiso para modificar esta oferta.'
-              : 'No se pudo actualizar el tipo de empleo. Inténtalo nuevamente.'
-        );
-        this.savingEmploymentType.set(false);
-      }
+    this.confirmation.request({
+      title: '¿Cambiar tipo de empleo?',
+      message: 'Esta clasificación determina las condiciones de postulación.',
+      detail: `${offer.title}\nNuevo tipo: ${this.formatEmploymentType(employmentType)}`,
+      confirmLabel: 'Cambiar tipo'
+    }, () => {
+      if (this.savingEmploymentType() || this.hasApplications() || this.selectedOffer()?.id !== offer.id) return;
+      this.employmentTypeError.set('');
+      this.savingEmploymentType.set(true);
+      this.jobOfferService.updateEmploymentType(
+        offer.id,
+        employmentType
+      ).subscribe({
+        next: updated => {
+          this.applyUpdatedOffer(updated);
+          this.selectedEmploymentType.set(updated.employmentType ?? '');
+          this.success.set('El tipo de empleo se actualizó correctamente.');
+          this.savingEmploymentType.set(false);
+        },
+        error: error => {
+          this.employmentTypeError.set(
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'No se puede cambiar el tipo de empleo porque la oferta ya tiene postulaciones.'
+              : error instanceof HttpErrorResponse && error.status === 403
+                ? 'No tienes permiso para modificar esta oferta.'
+                : 'No se pudo actualizar el tipo de empleo. Inténtalo nuevamente.'
+          );
+          this.savingEmploymentType.set(false);
+        }
+      });
     });
   }
 
@@ -334,6 +354,7 @@ export class EmployerJobOffers implements OnInit {
   }
 
   cancelEdit(): void {
+    this.confirmation.cancel();
     this.editing.set(false);
     this.editError.set('');
   }
@@ -354,24 +375,32 @@ export class EmployerJobOffers implements OnInit {
     const values = this.editForm.getRawValue();
     const request = this.buildOfferData(values);
 
-    this.editError.set('');
-    this.savingEdit.set(true);
-    this.jobOfferService.updateJobOffer(offer.id, request).subscribe({
-      next: updated => {
-        this.applyUpdatedOffer(updated);
-        this.editing.set(false);
-        this.success.set('La oferta se actualizó correctamente.');
-        this.savingEdit.set(false);
-      },
-      error: error => {
-        this.editError.set(
-          getApiErrorMessage(
-            error,
-            'No se pudo actualizar la oferta. Inténtalo nuevamente.'
-          )
-        );
-        this.savingEdit.set(false);
-      }
+    this.confirmation.request({
+      title: '¿Guardar cambios de la oferta?',
+      message: 'Se actualizarán los datos visibles de esta oferta laboral.',
+      detail: request.title,
+      confirmLabel: 'Guardar cambios'
+    }, () => {
+      if (this.savingEdit() || this.selectedOffer()?.id !== offer.id) return;
+      this.editError.set('');
+      this.savingEdit.set(true);
+      this.jobOfferService.updateJobOffer(offer.id, request).subscribe({
+        next: updated => {
+          this.applyUpdatedOffer(updated);
+          this.editing.set(false);
+          this.success.set('La oferta se actualizó correctamente.');
+          this.savingEdit.set(false);
+        },
+        error: error => {
+          this.editError.set(
+            getApiErrorMessage(
+              error,
+              'No se pudo actualizar la oferta. Inténtalo nuevamente.'
+            )
+          );
+          this.savingEdit.set(false);
+        }
+      });
     });
   }
 
@@ -381,33 +410,42 @@ export class EmployerJobOffers implements OnInit {
       return;
     }
 
-    this.statusError.set('');
-    this.success.set('');
-    this.statusBusy.set(true);
-    this.jobOfferService.updateStatus(offer.id, status).subscribe({
-      next: updated => {
-        this.applyUpdatedOffer(updated);
-        if (status === 'CERRADA') {
-          this.editing.set(false);
+    this.confirmation.request({
+      title: status === 'ACTIVA' ? '¿Activar oferta?' : status === 'PAUSADA' ? '¿Pausar oferta?' : '¿Cerrar oferta?',
+      message: status === 'ACTIVA' ? 'Los trabajadores podrán volver a postular.' : 'La oferta dejará de recibir nuevas postulaciones.',
+      detail: offer.title,
+      confirmLabel: status === 'ACTIVA' ? 'Activar oferta' : status === 'PAUSADA' ? 'Pausar oferta' : 'Cerrar oferta',
+      danger: status === 'CERRADA'
+    }, () => {
+      if (this.statusBusy() || this.selectedOffer()?.id !== offer.id) return;
+      this.statusError.set('');
+      this.success.set('');
+      this.statusBusy.set(true);
+      this.jobOfferService.updateStatus(offer.id, status).subscribe({
+        next: updated => {
+          this.applyUpdatedOffer(updated);
+          if (status === 'CERRADA') {
+            this.editing.set(false);
+          }
+          this.success.set(
+            status === 'ACTIVA'
+              ? 'La oferta está activa nuevamente.'
+              : status === 'PAUSADA'
+                ? 'La oferta se pausó. No recibirá postulaciones hasta reactivarla.'
+                : 'La oferta se cerró correctamente.'
+          );
+          this.statusBusy.set(false);
+        },
+        error: error => {
+          this.statusError.set(
+            getApiErrorMessage(
+              error,
+              'No se pudo cambiar el estado de la oferta.'
+            )
+          );
+          this.statusBusy.set(false);
         }
-        this.success.set(
-          status === 'ACTIVA'
-            ? 'La oferta está activa nuevamente.'
-            : status === 'PAUSADA'
-              ? 'La oferta se pausó. No recibirá postulaciones hasta reactivarla.'
-              : 'La oferta se cerró correctamente.'
-        );
-        this.statusBusy.set(false);
-      },
-      error: error => {
-        this.statusError.set(
-          getApiErrorMessage(
-            error,
-            'No se pudo cambiar el estado de la oferta.'
-          )
-        );
-        this.statusBusy.set(false);
-      }
+      });
     });
   }
 
@@ -478,6 +516,7 @@ export class EmployerJobOffers implements OnInit {
   }
 
   cancelForm(): void {
+    this.confirmation.cancel();
     this.showForm.set(false);
     this.formError.set('');
   }

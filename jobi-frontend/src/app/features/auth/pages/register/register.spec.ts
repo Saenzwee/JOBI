@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth.service';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -69,5 +71,29 @@ describe('Registro', () => {
     component.form.controls.password.setValue('á'.repeat(37));
     expect(component.form.controls.password.hasError('passwordTooLong')).toBe(true);
   });
+
+  it('should wait for confirmation before registration and preserve inputs on cancellation', () => {
+    const register = vi.spyOn(TestBed.inject(AuthService), 'register').mockReturnValue(of({
+      id: 1, firstName: 'Rosa', lastName: 'Quispe', email: 'rosa@example.com',
+      phone: null, active: true, registeredAt: '2026-12-17', roles: ['TRABAJADOR' as const]
+    }));
+    component.form.patchValue({
+      name: 'Rosa', lastName: 'Quispe', email: 'rosa@example.com',
+      password: 'Password123', confirmPassword: 'Password123'
+    });
+    component.registerUser();
+    expect(register).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Crear tu cuenta?');
+    expect(component.confirmation.prompt()?.detail).not.toContain('Password123');
+    component.confirmation.cancel();
+    expect(component.form.controls.email.value).toBe('rosa@example.com');
+    expect(register).not.toHaveBeenCalled();
+    component.registerUser();
+    component.confirmation.confirm();
+    component.confirmation.confirm();
+    expect(register).toHaveBeenCalledTimes(1);
+    expect(component.success()).toBe(true);
+  });
+
 });
 

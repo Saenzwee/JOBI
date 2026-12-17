@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import {
   Component,
   OnInit,
@@ -31,6 +33,7 @@ import {
   selector: 'app-profile',
   standalone: true,
   imports: [
+    ActionConfirmation,
     ReactiveFormsModule,
     RouterLink,
     DatePipe
@@ -39,6 +42,8 @@ import {
   styleUrl: './profile.css'
 })
 export class Profile implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
 
   private readonly fb = inject(FormBuilder);
 
@@ -352,6 +357,7 @@ export class Profile implements OnInit {
       return;
     }
 
+    this.confirmation.cancel();
     const perfilActual = this.profile();
 
     this.error.set('');
@@ -425,110 +431,117 @@ export class Profile implements OnInit {
 
     const perfilExistente = this.hasProfile();
 
-    this.saving.set(true);
+    this.confirmation.request({
+      title: perfilExistente ? '¿Guardar cambios?' : '¿Crear perfil profesional?',
+      message: 'Confirma que la información de tu perfil es correcta.',
+      detail: request.occupation,
+      confirmLabel: 'Guardar perfil'
+    }, () => {
+      if (this.saving() || !this.editing() || this.loading()) return;
+      this.saving.set(true);
 
-    this.form.disable();
+      this.form.disable();
 
-    const peticion = perfilExistente
+      const peticion = perfilExistente
 
-      ? this.profileService.updateProfile(request)
+        ? this.profileService.updateProfile(request)
 
-      : this.profileService.createProfile(request);
+        : this.profileService.createProfile(request);
 
-    peticion.subscribe({
+      peticion.subscribe({
 
-      next: (response) => {
+        next: (response) => {
 
-        this.profile.set(response);
+          this.profile.set(response);
 
-        this.loadFormData(response);
+          this.loadFormData(response);
 
-        this.saving.set(false);
+          this.saving.set(false);
 
-        this.editing.set(false);
+          this.editing.set(false);
 
-        this.form.disable();
+          this.form.disable();
 
-        this.success.set(
+          this.success.set(
 
-          perfilExistente
+            perfilExistente
 
-            ? 'Tu perfil profesional se actualizó correctamente.'
+              ? 'Tu perfil profesional se actualizó correctamente.'
 
-            : 'Tu perfil profesional se creó correctamente.'
+              : 'Tu perfil profesional se creó correctamente.'
 
-        );
+          );
 
-      },
+        },
 
-      error: (error) => {
+        error: (error) => {
 
-        this.saving.set(false);
+          this.saving.set(false);
 
-        this.form.enable();
+          this.form.enable();
 
-        switch (error.status) {
+          switch (error.status) {
 
-          case 400:
+            case 400:
 
-            this.error.set(
-              'Los datos ingresados no son válidos.'
-            );
+              this.error.set(
+                'Los datos ingresados no son válidos.'
+              );
 
-            break;
+              break;
 
-          case 401:
+            case 401:
 
-            this.error.set(
-              'Tu sesión ha expirado. Inicia sesión nuevamente.'
-            );
+              this.error.set(
+                'Tu sesión ha expirado. Inicia sesión nuevamente.'
+              );
 
-            break;
+              break;
 
-          case 403:
+            case 403:
 
-            this.error.set(
-              'No tienes permiso para realizar esta operación.'
-            );
+              this.error.set(
+                'No tienes permiso para realizar esta operación.'
+              );
 
-            break;
+              break;
 
-          case 404:
+            case 404:
 
-            this.error.set(
-              'No se encontró tu perfil profesional. Recarga el perfil.'
-            );
+              this.error.set(
+                'No se encontró tu perfil profesional. Recarga el perfil.'
+              );
 
-            break;
+              break;
 
-          case 409:
+            case 409:
 
-            this.error.set(
-              'Ya existe un perfil registrado. Recarga el perfil antes de continuar.'
-            );
+              this.error.set(
+                'Ya existe un perfil registrado. Recarga el perfil antes de continuar.'
+              );
 
-            break;
+              break;
 
-          case 0:
+            case 0:
 
-            this.error.set(
-              'No se pudo establecer conexión con el servidor.'
-            );
+              this.error.set(
+                'No se pudo establecer conexión con el servidor.'
+              );
 
-            break;
+              break;
 
-          default:
+            default:
 
-            this.error.set(
-              'Ocurrió un error al guardar tu perfil.'
-            );
+              this.error.set(
+                'Ocurrió un error al guardar tu perfil.'
+              );
+
+          }
 
         }
 
-      }
-
+      });
     });
-
   }
 
   getAvailabilityLabel(

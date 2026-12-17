@@ -640,6 +640,7 @@ describe('EmployerApplications', () => {
     ]);
 
     component.updateStatus(application, 'ACEPTADA');
+    component.confirmation.confirm();
 
     expect(
       applicationService.updateStatus
@@ -671,6 +672,7 @@ describe('EmployerApplications', () => {
     );
 
     component.updateStatus(application, 'RECHAZADA');
+    component.confirmation.confirm();
 
     expect(
       applicationService.updateStatus
@@ -694,6 +696,7 @@ describe('EmployerApplications', () => {
     component.selectedApplication.set(application);
 
     component.updateStatus(application, 'ACEPTADA');
+    component.confirmation.confirm();
 
     expect(component.selectedApplication()?.status)
       .toBe('ACEPTADA');
@@ -710,6 +713,7 @@ describe('EmployerApplications', () => {
     component.selectedApplication.set(secondApplication);
 
     component.updateStatus(application, 'ACEPTADA');
+    component.confirmation.confirm();
 
     expect(component.selectedApplication())
       .toEqual(secondApplication);
@@ -728,6 +732,7 @@ describe('EmployerApplications', () => {
     );
 
     component.updateStatus(application, 'ACEPTADA');
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe('');
     expect(component.success()).toBe('');
@@ -768,6 +773,7 @@ describe('EmployerApplications', () => {
       );
 
       component.updateStatus(application, 'ACEPTADA');
+      component.confirmation.confirm();
 
       expect(component.actionError()).toBe(message);
       expect(component.busyApplicationId()).toBeNull();
@@ -787,6 +793,7 @@ describe('EmployerApplications', () => {
     );
 
     component.updateStatus(application, 'RECHAZADA');
+    component.confirmation.confirm();
 
     expect(component.actionError()).toBe(
       'No se pudo actualizar la postulación. Inténtalo nuevamente.'
@@ -1106,6 +1113,20 @@ describe('EmployerApplications', () => {
     expect(component.formatDate('invalid-date'))
       .toBe('Fecha no disponible');
 
+  });
+
+
+  it('should not change a candidature until the employer confirms', () => {
+    component.applications.set([application]);
+    component.updateStatus(application, 'RECHAZADA');
+    expect(component.confirmation.prompt()?.danger).toBe(true);
+    expect(applicationService.updateStatus).not.toHaveBeenCalled();
+    component.confirmation.cancel();
+    expect(component.applications()).toEqual([application]);
+    component.updateStatus(application, 'ACEPTADA');
+    component.confirmation.confirm();
+    component.confirmation.confirm();
+    expect(applicationService.updateStatus).toHaveBeenCalledTimes(1);
   });
 
 });

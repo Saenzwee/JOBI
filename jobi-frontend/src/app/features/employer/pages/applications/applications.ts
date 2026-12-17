@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -29,11 +31,13 @@ import { downloadBlob } from '../../../../shared/utils/download-blob';
 @Component({
   selector: 'app-employer-applications',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ActionConfirmation, RouterLink],
   templateUrl: './applications.html',
   styleUrl: '../../employer-pages.css'
 })
 export class EmployerApplications implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly contextService = inject(EmployerContextService);
@@ -124,37 +128,47 @@ export class EmployerApplications implements OnInit {
     application: Application,
     status: EmployerApplicationStatus
   ): void {
-    this.actionError.set('');
-    this.success.set('');
-    this.busyApplicationId.set(application.id);
 
-    this.applicationService.updateStatus(application.id, status).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: updated => {
-        this.applications.update(items =>
-          items.map(item => item.id === updated.id ? updated : item)
-        );
-        if (this.selectedApplication()?.id === updated.id) {
-          this.selectedApplication.set(updated);
+    this.confirmation.request({
+      title: status === 'ACEPTADA' ? '¿Aceptar postulación?' : '¿Rechazar postulación?',
+      message: status === 'ACEPTADA' ? 'El trabajador quedará aceptado para esta oferta.' : 'La postulación quedará rechazada.',
+      detail: `${application.workerFirstName} ${application.workerLastName}\n${application.jobTitle}`,
+      confirmLabel: status === 'ACEPTADA' ? 'Aceptar' : 'Rechazar',
+      danger: status === 'RECHAZADA'
+    }, () => {
+      if (this.busyApplicationId() !== null) return;
+      this.actionError.set('');
+      this.success.set('');
+      this.busyApplicationId.set(application.id);
+
+      this.applicationService.updateStatus(application.id, status).pipe(
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe({
+        next: updated => {
+          this.applications.update(items =>
+            items.map(item => item.id === updated.id ? updated : item)
+          );
+          if (this.selectedApplication()?.id === updated.id) {
+            this.selectedApplication.set(updated);
+          }
+          this.success.set(
+            status === 'ACEPTADA'
+              ? 'La postulación fue aceptada.'
+              : 'La postulación fue rechazada.'
+          );
+          this.busyApplicationId.set(null);
+        },
+        error: error => {
+          this.actionError.set(
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'Esta postulación ya no está pendiente o su oferta no está activa.'
+              : error instanceof HttpErrorResponse && error.status === 403
+                ? 'No tienes permiso para gestionar esta postulación.'
+                : 'No se pudo actualizar la postulación. Inténtalo nuevamente.'
+          );
+          this.busyApplicationId.set(null);
         }
-        this.success.set(
-          status === 'ACEPTADA'
-            ? 'La postulación fue aceptada.'
-            : 'La postulación fue rechazada.'
-        );
-        this.busyApplicationId.set(null);
-      },
-      error: error => {
-        this.actionError.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'Esta postulación ya no está pendiente o su oferta no está activa.'
-            : error instanceof HttpErrorResponse && error.status === 403
-              ? 'No tienes permiso para gestionar esta postulación.'
-              : 'No se pudo actualizar la postulación. Inténtalo nuevamente.'
-        );
-        this.busyApplicationId.set(null);
-      }
+      });
     });
   }
 

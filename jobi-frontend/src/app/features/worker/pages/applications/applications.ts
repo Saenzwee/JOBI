@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import {
   Component,
   OnInit,
@@ -25,11 +27,13 @@ import { cvFileError } from '../../../../shared/utils/form-validators';
 @Component({
   selector: 'app-applications',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [ActionConfirmation, DatePipe, RouterLink],
   templateUrl: './applications.html',
   styleUrl: './applications.css'
 })
 export class Applications implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
 
   private readonly postulacionService =
     inject(ApplicationService);
@@ -250,36 +254,44 @@ export class Applications implements OnInit {
       return;
     }
 
-    this.replacingCvId.set(application.id);
+    this.confirmation.request({
+      title: '¿Actualizar CV?',
+      message: 'Se guardará el PDF seleccionado para esta postulación.',
+      detail: file.name,
+      confirmLabel: 'Actualizar CV'
+    }, () => {
+      if (this.replacingCvId() !== null) { input.value = ''; return; }
+      this.replacingCvId.set(application.id);
 
-    this.postulacionService
-      .replaceMyApplicationCv(application.id, file)
-      .subscribe({
-        next: updated => {
-          this.applications.update(items =>
-            items.map(item => item.id === updated.id ? updated : item)
-          );
+      this.postulacionService
+        .replaceMyApplicationCv(application.id, file)
+        .subscribe({
+          next: updated => {
+            this.applications.update(items =>
+              items.map(item => item.id === updated.id ? updated : item)
+            );
 
-          this.replacingCvId.set(null);
-          this.success.set('El CV se reemplazó correctamente.');
-          input.value = '';
-        },
-        error: error => {
-          this.replacingCvId.set(null);
-          input.value = '';
+            this.replacingCvId.set(null);
+            this.success.set('El CV se reemplazó correctamente.');
+            input.value = '';
+          },
+          error: error => {
+            this.replacingCvId.set(null);
+            input.value = '';
 
-          this.cvError.set(
-            error.status === 400
-              ? 'El archivo no es un PDF válido o supera los 5 MiB.'
-              : error.status === 403
-                ? 'No tienes permiso para reemplazar este CV.'
-                : error.status === 404
-                  ? 'No se encontró la postulación.'
-                  : error.status === 409
-                    ? 'Solo puedes reemplazar el CV mientras la postulación esté pendiente.'
-                    : 'No se pudo reemplazar el CV. Inténtalo nuevamente.'
-          );
-        }
-      });
+            this.cvError.set(
+              error.status === 400
+                ? 'El archivo no es un PDF válido o supera los 5 MiB.'
+                : error.status === 403
+                  ? 'No tienes permiso para reemplazar este CV.'
+                  : error.status === 404
+                    ? 'No se encontró la postulación.'
+                    : error.status === 409
+                      ? 'Solo puedes reemplazar el CV mientras la postulación esté pendiente.'
+                      : 'No se pudo reemplazar el CV. Inténtalo nuevamente.'
+            );
+          }
+        });
+    }, () => { input.value = ''; });
   }
 }

@@ -173,3 +173,11 @@
     }
   }
 </section>
+
+@if (confirmation.prompt(); as pendingAction) {
+  <app-action-confirmation
+    [prompt]="pendingAction"
+    (confirmed)="confirmation.confirm()"
+    (cancelled)="confirmation.cancel()">
+  </app-action-confirmation>
+}

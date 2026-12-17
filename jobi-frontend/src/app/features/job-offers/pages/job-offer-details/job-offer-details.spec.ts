@@ -1424,6 +1424,7 @@ describe('JobOfferDetails', () => {
   it('should prevent submission without an offer', () => {
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .not.toHaveBeenCalled();
@@ -1436,6 +1437,7 @@ describe('JobOfferDetails', () => {
     component.hasProfile.set(false);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .not.toHaveBeenCalled();
@@ -1448,6 +1450,7 @@ describe('JobOfferDetails', () => {
     component.modalOpen.set(false);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .not.toHaveBeenCalled();
@@ -1460,6 +1463,7 @@ describe('JobOfferDetails', () => {
     component.cvFile.set(null);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe(
       'Adjunta tu CV en formato PDF para continuar.'
@@ -1476,6 +1480,7 @@ describe('JobOfferDetails', () => {
     component.message.set('a'.repeat(2001));
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe(
       'El mensaje no puede superar los 2000 caracteres.'
@@ -1494,6 +1499,7 @@ describe('JobOfferDetails', () => {
     component.message.set(message);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith(
@@ -1509,6 +1515,7 @@ describe('JobOfferDetails', () => {
     component.message.set('');
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith(
@@ -1530,6 +1537,7 @@ describe('JobOfferDetails', () => {
     component.message.set('Estoy interesado');
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith({
@@ -1554,6 +1562,7 @@ describe('JobOfferDetails', () => {
         prepareApplication(offer);
         component[name].set(value);
         component.submitApplication();
+        component.confirmation.confirm();
         expect(component.applicationError()).toContain('espacios');
         expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
       }
@@ -1564,10 +1573,12 @@ describe('JobOfferDetails', () => {
     prepareApplication();
     component[name].set('a'.repeat(max + 1));
     component.submitApplication();
+    component.confirmation.confirm();
     expect(component.applicationError()).toContain(String(max));
     expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
     component[name].set('a'.repeat(max));
     component.submitApplication();
+    component.confirmation.confirm();
     expect(applicationServiceMock.createApplication).toHaveBeenCalledTimes(1);
   });
 
@@ -1581,6 +1592,7 @@ describe('JobOfferDetails', () => {
     expect(input.value).toBe('');
     component.cvFile.set(file);
     component.submitApplication();
+    component.confirmation.confirm();
     expect(component.applicationError()).toBe('El CV no puede estar vacío.');
     expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
   });
@@ -1589,6 +1601,7 @@ describe('JobOfferDetails', () => {
     prepareApplication();
     component.cvFile.set(createPdf('cv.exe', 100, 'application/pdf'));
     component.submitApplication();
+    component.confirmation.confirm();
     expect(component.applicationError()).toBe('Adjunta un archivo PDF válido.');
     expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
   });
@@ -1598,6 +1611,7 @@ describe('JobOfferDetails', () => {
     prepareApplication();
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.application()).toEqual(application);
   });
@@ -1607,6 +1621,7 @@ describe('JobOfferDetails', () => {
     prepareApplication();
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationSuccess()).toBe(
       'Tu postulación fue enviada correctamente.'
@@ -1618,6 +1633,7 @@ describe('JobOfferDetails', () => {
     prepareApplication();
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.modalOpen()).toBe(false);
     expect(component.submitting()).toBe(false);
@@ -1629,10 +1645,12 @@ describe('JobOfferDetails', () => {
     prepareApplication();
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.canApply()).toBe(false);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledTimes(1);
@@ -1649,6 +1667,7 @@ describe('JobOfferDetails', () => {
     component.cvFile.set(null);
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith({
@@ -1667,6 +1686,7 @@ describe('JobOfferDetails', () => {
     component.cvFile.set(createPdf());
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith(
@@ -1686,6 +1706,7 @@ describe('JobOfferDetails', () => {
     component.availabilitySummary.set('');
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledWith({
@@ -1711,6 +1732,7 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(response.asObservable());
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.submitting()).toBe(true);
     expect(component.canApply()).toBe(false);
@@ -1731,7 +1753,9 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(response.asObservable());
 
     component.submitApplication();
+    component.confirmation.confirm();
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(applicationServiceMock.createApplication)
       .toHaveBeenCalledTimes(1);
@@ -1753,6 +1777,7 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(response.asObservable());
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe('');
     expect(component.applicationSuccess()).toBe('');
@@ -1796,6 +1821,7 @@ describe('JobOfferDetails', () => {
         );
 
       component.submitApplication();
+      component.confirmation.confirm();
 
       expect(component.applicationError()).toBe(message);
       expect(component.submitting()).toBe(false);
@@ -1817,6 +1843,7 @@ describe('JobOfferDetails', () => {
       );
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe(
       'El documento CV no es valido.'
@@ -1837,6 +1864,7 @@ describe('JobOfferDetails', () => {
       );
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.message()).toBe('Mensaje de prueba');
     expect(component.cvFile()).toBe(file);
@@ -1855,6 +1883,7 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(of([application]));
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.modalOpen()).toBe(false);
     expect(component.submitting()).toBe(false);
@@ -1882,6 +1911,7 @@ describe('JobOfferDetails', () => {
         );
 
       component.submitApplication();
+      component.confirmation.confirm();
 
       expect(component.modalOpen()).toBe(false);
       expect(component.submitting()).toBe(false);
@@ -1905,6 +1935,7 @@ describe('JobOfferDetails', () => {
       );
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe(
       'No se pudo confirmar el registro. Verifica tu historial antes de volver a intentarlo.'
@@ -1924,10 +1955,12 @@ describe('JobOfferDetails', () => {
       );
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).not.toBe('');
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.applicationError()).toBe('');
 
@@ -1951,6 +1984,7 @@ describe('JobOfferDetails', () => {
       );
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     expect(component.verificationError()).not.toBe('');
     expect(component.canApply()).toBe(false);
@@ -1973,6 +2007,7 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(response.asObservable());
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     params.next(convertToParamMap({ id: '2' }));
 
@@ -1997,6 +2032,7 @@ describe('JobOfferDetails', () => {
       .mockReturnValue(response.asObservable());
 
     component.submitApplication();
+    component.confirmation.confirm();
 
     params.next(convertToParamMap({ id: '2' }));
 
@@ -2115,5 +2151,33 @@ describe('JobOfferDetails', () => {
         .toBe(expected);
     }
   );
+
+
+  it('should confirm before sending an application and retain its message and CV on cancel', () => {
+    prepareApplication();
+    component.message.set('Me interesa la oferta');
+    const selectedCv = component.cvFile();
+    component.submitApplication();
+    expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
+    expect(component.confirmation.prompt()?.title).toBe('¿Enviar postulación?');
+    component.confirmation.cancel();
+    expect(component.modalOpen()).toBe(true);
+    expect(component.message()).toBe('Me interesa la oferta');
+    expect(component.cvFile()).toBe(selectedCv);
+    component.submitApplication();
+    component.confirmation.confirm();
+    expect(applicationServiceMock.createApplication).toHaveBeenCalledTimes(1);
+  });
+
+  it('should discard a pending confirmation when navigating to another offer', () => {
+    component.ngOnInit();
+    prepareApplication();
+    component.submitApplication();
+    expect(component.confirmation.prompt()).not.toBeNull();
+    params.next(convertToParamMap({ id: '2' }));
+    expect(component.confirmation.prompt()).toBeNull();
+    component.confirmation.confirm();
+    expect(applicationServiceMock.createApplication).not.toHaveBeenCalled();
+  });
 
 });

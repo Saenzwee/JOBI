@@ -433,6 +433,7 @@ describe('EmployerJobOffers', () => {
   it('should reject an empty form', () => {
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.form.invalid).toBe(true);
     expect(component.form.controls.title.touched).toBe(true);
@@ -460,6 +461,7 @@ describe('EmployerJobOffers', () => {
       expect(component.form.invalid).toBe(true);
 
       component.createOffer();
+      component.confirmation.confirm();
 
       expect(
         jobOfferService.createJobOffer
@@ -483,6 +485,7 @@ describe('EmployerJobOffers', () => {
     expect(component.form.invalid).toBe(true);
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.createJobOffer
@@ -509,6 +512,7 @@ describe('EmployerJobOffers', () => {
     component.form.controls.employmentType.setValue('');
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.form.invalid).toBe(true);
 
@@ -530,7 +534,9 @@ describe('EmployerJobOffers', () => {
       component.form.controls[field].setValue(value);
       component.editForm.controls[field].setValue(value);
       component.createOffer();
+      component.confirmation.confirm();
       component.saveEdit();
+      component.confirmation.confirm();
       expect(component.form.controls[field].hasError('edgeWhitespace')).toBe(true);
       expect(component.editForm.controls[field].hasError('edgeWhitespace')).toBe(true);
       expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
@@ -564,6 +570,7 @@ describe('EmployerJobOffers', () => {
       component.employerId.set(10);
       component.form.controls.deadline.setValue(deadline);
       component.createOffer();
+      component.confirmation.confirm();
       expect(component.form.controls.deadline.invalid).toBe(true);
       expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
     }
@@ -574,6 +581,7 @@ describe('EmployerJobOffers', () => {
     component.employerId.set(10);
     component.form.controls.deadline.setValue(localDate());
     component.createOffer();
+    component.confirmation.confirm();
     expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
       expect.objectContaining({ deadline: localDate() })
     );
@@ -584,6 +592,7 @@ describe('EmployerJobOffers', () => {
     component.employerId.set(10);
     component.form.controls.salary.setValue(1500.5);
     component.createOffer();
+    component.confirmation.confirm();
     expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
       expect.objectContaining({ salary: 1500.5 })
     );
@@ -594,6 +603,7 @@ describe('EmployerJobOffers', () => {
     component.employerId.set(10);
     component.form.controls.salary.setValue(null);
     component.createOffer();
+    component.confirmation.confirm();
     expect(jobOfferService.createJobOffer.mock.calls[0][0]).not.toHaveProperty('salary');
   });
 
@@ -602,6 +612,7 @@ describe('EmployerJobOffers', () => {
     component.employerId.set(10);
     component.form.controls.employmentType.setValue('INFORMAL');
     component.createOffer();
+    component.confirmation.confirm();
     expect(component.form.hasError('informalSalaryType')).toBe(true);
     expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
   });
@@ -612,6 +623,7 @@ describe('EmployerJobOffers', () => {
       component.employerId.set(10);
       component.form.patchValue({ employmentType: 'INFORMAL', salaryType });
       component.createOffer();
+      component.confirmation.confirm();
       expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
         expect.objectContaining({ employmentType: 'INFORMAL', salaryType })
       );
@@ -624,7 +636,9 @@ describe('EmployerJobOffers', () => {
     const response = new Subject<EmployerJobOffer>();
     jobOfferService.createJobOffer.mockReturnValue(response);
     component.createOffer();
+    component.confirmation.confirm();
     component.createOffer();
+    component.confirmation.confirm();
     expect(jobOfferService.createJobOffer).toHaveBeenCalledTimes(1);
     response.next(offer);
     response.complete();
@@ -639,6 +653,7 @@ describe('EmployerJobOffers', () => {
     salary.value = '123.456';
     salary.dispatchEvent(new Event('input'));
     component.createOffer();
+    component.confirmation.confirm();
     fixture.detectChanges();
     expect(salary.inputMode).toBe('decimal');
     expect(salary.getAttribute('aria-invalid')).toBe('true');
@@ -648,6 +663,7 @@ describe('EmployerJobOffers', () => {
     salary.value = '123.45';
     salary.dispatchEvent(new Event('input'));
     component.createOffer();
+    component.confirmation.confirm();
     expect(jobOfferService.createJobOffer).toHaveBeenCalledWith(
       expect.objectContaining({ salary: 123.45 })
     );
@@ -664,6 +680,7 @@ describe('EmployerJobOffers', () => {
     component.employerId.set(null);
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.formError()).toBe(
       'Completa primero tu perfil de empleador.'
@@ -684,6 +701,7 @@ describe('EmployerJobOffers', () => {
     component.offers.set([anotherOffer]);
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.createJobOffer
@@ -731,6 +749,7 @@ describe('EmployerJobOffers', () => {
     });
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.createJobOffer
@@ -757,6 +776,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.offers()).toEqual([]);
 
@@ -779,6 +799,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.formError()).not.toBe('');
     expect(component.saving()).toBe(false);
@@ -798,6 +819,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.createOffer();
+    component.confirmation.confirm();
 
     expect(component.saving()).toBe(true);
 
@@ -846,6 +868,7 @@ describe('EmployerJobOffers', () => {
   it('should not update employment type without an offer', () => {
 
     component.updateEmploymentType();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateEmploymentType
@@ -860,6 +883,7 @@ describe('EmployerJobOffers', () => {
     component.selectedEmploymentType.set('');
 
     component.updateEmploymentType();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateEmploymentType
@@ -882,6 +906,7 @@ describe('EmployerJobOffers', () => {
       component[field].set(true);
 
       component.updateEmploymentType();
+      component.confirmation.confirm();
 
       expect(
         jobOfferService.updateEmploymentType
@@ -897,6 +922,7 @@ describe('EmployerJobOffers', () => {
     component.selectedEmploymentType.set('INFORMAL');
 
     component.updateEmploymentType();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateEmploymentType
@@ -931,6 +957,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.updateEmploymentType();
+    component.confirmation.confirm();
 
     expect(component.selectedEmploymentType()).toBe('');
 
@@ -962,6 +989,7 @@ describe('EmployerJobOffers', () => {
       );
 
       component.updateEmploymentType();
+      component.confirmation.confirm();
 
       expect(component.employmentTypeError()).toContain(
         message
@@ -983,6 +1011,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.updateEmploymentType();
+    component.confirmation.confirm();
 
     expect(component.employmentTypeError()).toContain(
       'No se pudo actualizar'
@@ -1071,6 +1100,7 @@ describe('EmployerJobOffers', () => {
   it('should not save without a selected offer', () => {
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateJobOffer
@@ -1085,6 +1115,7 @@ describe('EmployerJobOffers', () => {
     component.savingEdit.set(true);
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateJobOffer
@@ -1101,6 +1132,7 @@ describe('EmployerJobOffers', () => {
     component.editForm.controls.title.setValue('');
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(component.editForm.controls.title.touched).toBe(true);
 
@@ -1130,6 +1162,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateJobOffer
@@ -1167,6 +1200,7 @@ describe('EmployerJobOffers', () => {
     });
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateJobOffer
@@ -1185,6 +1219,7 @@ describe('EmployerJobOffers', () => {
     component.startEdit();
     component.editForm.controls.title.setValue('Desarrollador Senior');
     component.saveEdit();
+    component.confirmation.confirm();
     expect(jobOfferService.updateJobOffer).toHaveBeenCalledWith(1,
       expect.objectContaining({ deadline: '2000-01-01' }));
   });
@@ -1194,6 +1229,7 @@ describe('EmployerJobOffers', () => {
     component.startEdit();
     component.editForm.controls.deadline.setValue('2000-01-01');
     component.saveEdit();
+    component.confirmation.confirm();
     expect(component.editForm.controls.deadline.hasError('pastDate')).toBe(true);
     expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
   });
@@ -1203,6 +1239,7 @@ describe('EmployerJobOffers', () => {
     component.startEdit();
     component.editForm.controls.salaryType.setValue('MENSUAL');
     component.saveEdit();
+    component.confirmation.confirm();
     expect(component.editForm.hasError('informalSalaryType')).toBe(true);
     expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
   });
@@ -1218,6 +1255,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.saveEdit();
+    component.confirmation.confirm();
 
     expect(component.editError()).not.toBe('');
     expect(component.savingEdit()).toBe(false);
@@ -1232,6 +1270,7 @@ describe('EmployerJobOffers', () => {
   it('should not change status without an offer', () => {
 
     component.changeStatus('ACTIVA');
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateStatus
@@ -1246,6 +1285,7 @@ describe('EmployerJobOffers', () => {
     component.statusBusy.set(true);
 
     component.changeStatus('PAUSADA');
+    component.confirmation.confirm();
 
     expect(
       jobOfferService.updateStatus
@@ -1279,6 +1319,7 @@ describe('EmployerJobOffers', () => {
       );
 
       component.changeStatus(status);
+      component.confirmation.confirm();
 
       expect(
         jobOfferService.updateStatus
@@ -1305,6 +1346,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.changeStatus('CERRADA');
+    component.confirmation.confirm();
 
     expect(component.editing()).toBe(false);
 
@@ -1319,6 +1361,7 @@ describe('EmployerJobOffers', () => {
     );
 
     component.changeStatus('PAUSADA');
+    component.confirmation.confirm();
 
     expect(component.statusError()).not.toBe('');
     expect(component.statusBusy()).toBe(false);
@@ -1505,6 +1548,57 @@ describe('EmployerJobOffers', () => {
       component.formatDate('2027-01-15')
     ).toBe(expected);
 
+  });
+
+
+  it('should wait for confirmation before publishing from the real HTML form', () => {
+    fixture.detectChanges();
+    component.showForm.set(true);
+    fillForm();
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.action-card h2')?.textContent)
+      .toContain('¿Publicar oferta laboral?');
+    fixture.nativeElement.querySelector('.action-cancel').click();
+    fixture.detectChanges();
+    expect(component.showForm()).toBe(true);
+    expect(component.form.controls.title.value).toBe('Desarrollador Java');
+    expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.action-confirm').click();
+    fixture.detectChanges();
+    expect(jobOfferService.createJobOffer).toHaveBeenCalledTimes(1);
+    expect(component.showForm()).toBe(false);
+  });
+
+  it('should not display a confirmation for invalid offer data', () => {
+    component.createOffer();
+    expect(component.form.invalid).toBe(true);
+    expect(component.confirmation.prompt()).toBeNull();
+    expect(jobOfferService.createJobOffer).not.toHaveBeenCalled();
+  });
+
+  it('should not update an offer, employment type or status before confirmation', () => {
+    selectOffer();
+    component.startEdit();
+    component.saveEdit();
+    expect(component.confirmation.prompt()?.confirmLabel).toBe('Guardar cambios');
+    expect(jobOfferService.updateJobOffer).not.toHaveBeenCalled();
+    component.confirmation.cancel();
+    component.selectedEmploymentType.set('INFORMAL');
+    component.updateEmploymentType();
+    expect(component.confirmation.prompt()?.confirmLabel).toBe('Cambiar tipo');
+    expect(jobOfferService.updateEmploymentType).not.toHaveBeenCalled();
+    component.confirmation.cancel();
+    component.changeStatus('CERRADA');
+    expect(component.confirmation.prompt()?.danger).toBe(true);
+    expect(jobOfferService.updateStatus).not.toHaveBeenCalled();
+    component.confirmation.cancel();
+    expect(component.selectedOffer()?.status).toBe('ACTIVA');
   });
 
 });

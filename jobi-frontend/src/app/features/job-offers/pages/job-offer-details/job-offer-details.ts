@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { Component, OnInit, DestroyRef, inject, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -18,11 +20,13 @@ import { cvFileError } from '../../../../shared/utils/form-validators';
 @Component({
   selector: 'app-job-offer-details',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [ActionConfirmation, RouterLink, FormsModule],
   templateUrl: './job-offer-details.html',
   styleUrl: './job-offer-details.css'
 })
 export class JobOfferDetails implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -75,6 +79,7 @@ export class JobOfferDetails implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.pipe(
       switchMap(params => {
+        this.confirmation.cancel();
         this.jobOfferVersion++;
         const id = Number(params.get('id'));
         this.jobOffer.set(null);
@@ -171,6 +176,7 @@ export class JobOfferDetails implements OnInit {
 
   closeModal(): void {
     if (this.submitting()) return;
+    this.confirmation.cancel();
     this.modalOpen.set(false);
     this.applicationError.set('');
     this.message.set('');
@@ -216,45 +222,55 @@ export class JobOfferDetails implements OnInit {
       this.applicationError.set(invalidField);
       return;
     }
-    this.submitting.set(true);
-    this.applicationError.set('');
-    this.applicationSuccess.set('');
-    this.postulacionService.createApplication({
+    const request = {
       jobOfferId: jobOffer.id,
       message: this.message().trim(),
       skills: this.skillsSummary().trim(),
       experience: this.experienceSummary().trim(),
       availability: this.availabilitySummary().trim()
-    }, jobOffer.employmentType === 'FORMAL' ? this.cvFile() : null)
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: application => {
-          if (version !== this.jobOfferVersion) return;
-          this.submitting.set(false);
-          this.application.set(application);
-          this.modalOpen.set(false);
-          this.message.set('');
-          this.applicationSuccess.set('Tu postulación fue enviada correctamente.');
-        },
-        error: err => {
-          if (version !== this.jobOfferVersion) return;
-          this.submitting.set(false);
-          switch (err.status) {
-            case 400: this.applicationError.set(getApiErrorMessage(err, 'Revisa los datos de tu postulación.')); break;
-            case 401: this.applicationError.set('Tu sesión ha expirado. Inicia sesión nuevamente.'); break;
-            case 403: this.applicationError.set('No tienes permiso para realizar esta postulación.'); break;
-            case 404: this.applicationError.set('No se encontró la oferta o tu perfil profesional.'); break;
-            case 409:
-              this.modalOpen.set(false);
-              this.applicationError.set('No se pudo registrar la postulación. Es posible que ya hayas postulado o que la oferta no esté disponible.');
-              this.checkApplicationStatus();
-              break;
-            default:
-              this.modalOpen.set(false);
-              this.applicationError.set('No se pudo confirmar el registro. Verifica tu historial antes de volver a intentarlo.');
-              this.checkApplicationStatus();
+    };
+
+    this.confirmation.request({
+      title: '¿Enviar postulación?',
+      message: 'El empleador recibirá tus datos y tu postulación quedará pendiente.',
+      detail: `${jobOffer.title}\n${jobOffer.companyName}${jobOffer.employmentType === 'FORMAL' && cv ? '\nCV: ' + cv.name : ''}`,
+      confirmLabel: 'Enviar postulación'
+    }, () => {
+      if (version !== this.jobOfferVersion || !this.canApply() || !this.modalOpen()) return;
+      this.submitting.set(true);
+      this.applicationError.set('');
+      this.applicationSuccess.set('');
+      this.postulacionService.createApplication(request, jobOffer.employmentType === 'FORMAL' ? cv : null)
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: application => {
+            if (version !== this.jobOfferVersion) return;
+            this.submitting.set(false);
+            this.application.set(application);
+            this.modalOpen.set(false);
+            this.message.set('');
+            this.applicationSuccess.set('Tu postulación fue enviada correctamente.');
+          },
+          error: err => {
+            if (version !== this.jobOfferVersion) return;
+            this.submitting.set(false);
+            switch (err.status) {
+              case 400: this.applicationError.set(getApiErrorMessage(err, 'Revisa los datos de tu postulación.')); break;
+              case 401: this.applicationError.set('Tu sesión ha expirado. Inicia sesión nuevamente.'); break;
+              case 403: this.applicationError.set('No tienes permiso para realizar esta postulación.'); break;
+              case 404: this.applicationError.set('No se encontró la oferta o tu perfil profesional.'); break;
+              case 409:
+                this.modalOpen.set(false);
+                this.applicationError.set('No se pudo registrar la postulación. Es posible que ya hayas postulado o que la oferta no esté disponible.');
+                this.checkApplicationStatus();
+                break;
+              default:
+                this.modalOpen.set(false);
+                this.applicationError.set('No se pudo confirmar el registro. Verifica tu historial antes de volver a intentarlo.');
+                this.checkApplicationStatus();
+            }
           }
-        }
-      });
+        });
+    });
   }
 
   formatStatus(status: string): string {

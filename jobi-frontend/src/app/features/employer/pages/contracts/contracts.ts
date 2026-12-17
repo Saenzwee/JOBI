@@ -1,3 +1,5 @@
+import { ActionConfirmation } from '../../../../shared/components/action-confirmation/action-confirmation';
+import { ConfirmationAction } from '../../../../shared/components/action-confirmation/confirmation-action';
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -26,11 +28,13 @@ import { EmployerContextService } from '../../services/employer-context.service'
 @Component({
   selector: 'app-employer-contracts',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  imports: [ActionConfirmation, ReactiveFormsModule, RouterLink, CurrencyPipe],
   templateUrl: './contracts.html',
   styleUrl: '../../employer-pages.css'
 })
 export class EmployerContracts implements OnInit {
+  readonly confirmation = new ConfirmationAction();
+
   private readonly destroyRef = inject(DestroyRef);
   private readonly formBuilder = inject(FormBuilder);
   private readonly contextService = inject(EmployerContextService);
@@ -157,6 +161,7 @@ export class EmployerContracts implements OnInit {
 
   closeCreateForm(): void {
     if (!this.saving()) {
+      this.confirmation.cancel();
       this.selectedApplication.set(null);
     }
   }
@@ -198,66 +203,84 @@ export class EmployerContracts implements OnInit {
       ...(values.conditions.trim() ? { conditions: values.conditions.trim() } : {})
     };
 
-    this.saving.set(true);
-    this.contractService.createContract(request).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: contract => {
-        const ownedOffer = this.offers().some(
-          offer => offer.id === contract.jobOfferId
-        );
-        if (!ownedOffer || contract.applicationId !== application.id
-          || contract.jobOfferId !== application.jobOfferId) {
+    this.confirmation.request({
+      title: '¿Crear contrato laboral?',
+      message: 'El contrato quedará pendiente de aceptación del trabajador.',
+      detail: `${application.workerFirstName} ${application.workerLastName}\n${this.getOfferTitle(application.jobOfferId)}\nRemuneración: S/ ${request.salary.toFixed(2)}`,
+      confirmLabel: 'Crear contrato'
+    }, () => {
+      if (this.saving() || !this.availableApplication(application)) return;
+      this.saving.set(true);
+      this.contractService.createContract(request).pipe(
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe({
+        next: contract => {
+          const ownedOffer = this.offers().some(
+            offer => offer.id === contract.jobOfferId
+          );
+          if (!ownedOffer || contract.applicationId !== application.id
+            || contract.jobOfferId !== application.jobOfferId) {
+            this.actionError.set(
+              'El servidor devolvió un contrato que no coincide con la postulación seleccionada. No se agregará.'
+            );
+            this.saving.set(false);
+            return;
+          }
+
+          this.contracts.update(items => [contract, ...items]);
+          this.selectedApplication.set(null);
+          this.success.set('El contrato se creó y quedó pendiente de aceptación.');
+          this.saving.set(false);
+        },
+        error: error => {
           this.actionError.set(
-            'El servidor devolvió un contrato que no coincide con la postulación seleccionada. No se agregará.'
+            error instanceof HttpErrorResponse && error.status === 409
+              ? 'La postulación debe estar aceptada y no tener otro contrato.'
+              : error instanceof HttpErrorResponse && error.status === 400
+                ? 'Revisa las fechas y el salario ingresados.'
+                : 'No se pudo crear el contrato. Inténtalo nuevamente.'
           );
           this.saving.set(false);
-          return;
         }
-
-        this.contracts.update(items => [contract, ...items]);
-        this.selectedApplication.set(null);
-        this.success.set('El contrato se creó y quedó pendiente de aceptación.');
-        this.saving.set(false);
-      },
-      error: error => {
-        this.actionError.set(
-          error instanceof HttpErrorResponse && error.status === 409
-            ? 'La postulación debe estar aceptada y no tener otro contrato.'
-            : error instanceof HttpErrorResponse && error.status === 400
-              ? 'Revisa las fechas y el salario ingresados.'
-              : 'No se pudo crear el contrato. Inténtalo nuevamente.'
-        );
-        this.saving.set(false);
-      }
+      });
     });
   }
 
   updateStatus(contract: Contract, status: UpdatableContractStatus): void {
-    this.actionError.set('');
-    this.success.set('');
-    this.busyContractId.set(contract.id);
 
-    this.contractService.updateStatus(contract.id, status).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: updated => {
-        this.contracts.update(items =>
-          items.map(item => item.id === updated.id ? updated : item)
-        );
-        this.success.set(`El estado del contrato cambió a ${updated.status}.`);
-        this.busyContractId.set(null);
-      },
-      error: error => {
-        this.actionError.set(
-          error instanceof HttpErrorResponse && error.status === 403
-            ? 'El backend no autoriza esta transición para el empleador.'
-            : error instanceof HttpErrorResponse && error.status === 409
-              ? 'El estado del contrato cambió o esta transición ya no está permitida.'
-              : 'No se pudo actualizar el estado del contrato.'
-        );
-        this.busyContractId.set(null);
-      }
+    this.confirmation.request({
+      title: status === 'CANCELADO' ? '¿Cancelar contrato?' : '¿Finalizar contrato?',
+      message: 'Confirma el cambio de estado del contrato laboral.',
+      detail: `${contract.workerFirstName} ${contract.workerLastName}\n${contract.jobTitle}`,
+      confirmLabel: status === 'CANCELADO' ? 'Cancelar contrato' : 'Finalizar contrato',
+      danger: status === 'CANCELADO'
+    }, () => {
+      if (this.busyContractId() !== null) return;
+      this.actionError.set('');
+      this.success.set('');
+      this.busyContractId.set(contract.id);
+
+      this.contractService.updateStatus(contract.id, status).pipe(
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe({
+        next: updated => {
+          this.contracts.update(items =>
+            items.map(item => item.id === updated.id ? updated : item)
+          );
+          this.success.set(`El estado del contrato cambió a ${updated.status}.`);
+          this.busyContractId.set(null);
+        },
+        error: error => {
+          this.actionError.set(
+            error instanceof HttpErrorResponse && error.status === 403
+              ? 'El backend no autoriza esta transición para el empleador.'
+              : error instanceof HttpErrorResponse && error.status === 409
+                ? 'El estado del contrato cambió o esta transición ya no está permitida.'
+                : 'No se pudo actualizar el estado del contrato.'
+          );
+          this.busyContractId.set(null);
+        }
+      });
     });
   }
 
