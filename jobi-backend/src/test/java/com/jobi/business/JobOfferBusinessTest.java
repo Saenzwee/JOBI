@@ -3,6 +3,7 @@ package com.jobi.business;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -53,7 +54,7 @@ class JobOfferBusinessTest {
             new BigDecimal("1500.00");
 
     private static final LocalDate DEADLINE =
-            LocalDate.of(2030, 12, 31);
+            LocalDate.now().plusDays(30);
 
     private JobOfferRepository jobOfferRepository;
     private EmployerProfileRepository employerProfileRepository;
@@ -825,4 +826,66 @@ class JobOfferBusinessTest {
         verify(jobOfferRepository)
                 .findByEmployerId(EMPLOYER_ID);
     }
+    @Test
+    void rejectPastDeadlineWhenCreatingOffer() {
+        prepareCreation();
+        JobOfferRequest request = createRequest(EmploymentType.FORMAL, "MENSUAL");
+        request.setDeadline(LocalDate.now().minusDays(1));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> business.createJobOffer(EMAIL, request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verifyNoInteractions(jobOfferRepository);
+    }
+
+    @Test
+    void rejectChangedPastDeadlineWhenEditingOffer() {
+        prepareOwnedOffer();
+        jobOffer.setDeadline(LocalDate.now().plusDays(1));
+        JobOfferUpdateRequest request = updateRequest("MENSUAL");
+        request.setDeadline(LocalDate.now().minusDays(1));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> business.updateJobOffer(EMAIL, OFFER_ID, request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(jobOfferRepository, never()).saveAndFlush(any(JobOffer.class));
+    }
+
+    @Test
+    void allowKeepingExistingPastDeadline() {
+        prepareUpdate();
+        LocalDate past = LocalDate.now().minusDays(1);
+        jobOffer.setDeadline(past);
+        JobOfferUpdateRequest request = updateRequest("MENSUAL");
+        request.setDeadline(past);
+
+        assertEquals(past, business.updateJobOffer(EMAIL, OFFER_ID, request).getDeadline());
+        verify(jobOfferRepository).saveAndFlush(jobOffer);
+    }
+
+    @Test
+    void allowCreatingOfferWithTodaysDeadline() {
+        prepareCreation();
+        prepareSave();
+        LocalDate today = LocalDate.now();
+        JobOfferRequest request = createRequest(EmploymentType.FORMAL, "MENSUAL");
+        request.setDeadline(today);
+
+        assertEquals(today, business.createJobOffer(EMAIL, request).getDeadline());
+    }
+
+    @Test
+    void allowCreatingOfferWithoutDeadline() {
+        prepareCreation();
+        prepareSave();
+        JobOfferRequest request = createRequest(EmploymentType.FORMAL, "MENSUAL");
+        request.setDeadline(null);
+
+        assertNull(business.createJobOffer(EMAIL, request).getDeadline());
+    }
+
 }

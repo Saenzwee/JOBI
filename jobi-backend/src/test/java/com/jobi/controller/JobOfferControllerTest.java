@@ -216,4 +216,28 @@ class JobOfferControllerTest {
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(business);
     }
+    @Test
+    void rechazarOfertaConSalarioFueraDeRango() throws Exception {
+        mvc.perform(post(BASE).contentType(APPLICATION_JSON)
+                .content(BODY.replace("1500", "100000000")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(business);
+    }
+
+    @Test
+    void rechazarOfertaConTituloInvalido() throws Exception {
+        mvc.perform(post(BASE).contentType(APPLICATION_JSON)
+                .content(BODY.replace("Programador", " 123 ")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(business);
+    }
+
+    @Test
+    void rechazarOfertaConFechaDeFormatoInvalido() throws Exception {
+        mvc.perform(post(BASE).contentType(APPLICATION_JSON)
+                .content(BODY.replace("\"salaryType\":", "\"deadline\":\"no-es-fecha\",\"salaryType\":")))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(business);
+    }
+
 }

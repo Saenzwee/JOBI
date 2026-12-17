@@ -1,6 +1,7 @@
 
 package com.jobi.business;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import java.util.Objects;
@@ -79,6 +80,8 @@ public class JobOfferBusiness {
                     HttpStatus.BAD_REQUEST,
                     "Para empleos informales el tipo de remuneración debe ser por hora, día o servicio");
         }
+
+        validateDeadline(request.getDeadline(), null);
 
         JobOffer jobOffer = JobOffer.builder()
                 .employer(employer)
@@ -166,6 +169,8 @@ public class JobOfferBusiness {
                     "Para empleos informales el tipo de remuneración debe ser por hora, día o servicio");
         }
 
+        validateDeadline(request.getDeadline(), jobOffer.getDeadline());
+
         jobOffer.setTitle(request.getTitle());
         jobOffer.setDescription(request.getDescription());
         jobOffer.setCategory(request.getCategory());
@@ -177,6 +182,17 @@ public class JobOfferBusiness {
         jobOffer.setDeadline(request.getDeadline());
 
         return jobOfferRepository.saveAndFlush(jobOffer);
+    }
+
+    private void validateDeadline(LocalDate requested, LocalDate existing) {
+        // Una oferta antigua puede conservar su fecha; una nueva fecha no puede
+        // estar en el pasado. El campo sigue siendo opcional.
+        if (requested != null && !requested.equals(existing)
+                && requested.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La fecha límite no puede ser anterior a hoy");
+        }
     }
 
     @Transactional

@@ -3,6 +3,8 @@ package com.jobi.dto.request;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import com.jobi.validation.ValidationPatterns;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
@@ -33,22 +35,23 @@ public class ContractRequest {
 
     private LocalDate endDate;
 
-    @NotNull(message = "El salary es obligatorio")
+    @NotNull(message = "El salario es obligatorio")
     @DecimalMin(
         value = "0.0",
         inclusive = false,
-        message = "El salary debe ser mayor que cero"
+        message = "El salario debe ser mayor que cero"
     )
     @Digits(
         integer = 8,
         fraction = 2,
-        message = "El salary admite hasta 8 enteros y 2 decimales"
+        message = "El salario admite hasta 8 enteros y 2 decimales"
     )
     private BigDecimal salary;
 
     @Size(
         max = 5000,
-        message = "Las conditions no pueden superar los 5000 caracteres"
+        message = "Las condiciones no pueden superar los 5000 caracteres"
     )
+    @Pattern(regexp = ValidationPatterns.NO_EDGE_WHITESPACE, message = "No se permiten espacios al inicio ni al final")
     private String conditions;
 }
