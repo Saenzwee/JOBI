@@ -46,7 +46,7 @@
                   <td>{{ getOfferTitle(application.jobOfferId) }}</td>
                   <td><span class="status-badge status-aceptada">{{ application.status }}</span></td>
                   <td>
-                    <button type="button" class="button button-primary" (click)="openCreateForm(application)">
+                    <button type="button" class="button button-primary" [disabled]="saving()" (click)="openCreateForm(application)">
                       Crear contrato
                     </button>
                   </td>
@@ -157,23 +157,46 @@
           <div class="form-grid">
             <div class="form-field">
               <label for="startDate">Fecha de inicio *</label>
-              <input id="startDate" type="date" formControlName="startDate">
+              <input id="startDate" type="date" formControlName="startDate"
+                [class.invalid]="isFieldInvalid(form.controls.startDate)"
+                [attr.aria-invalid]="isFieldInvalid(form.controls.startDate)"
+                [attr.aria-describedby]="isFieldInvalid(form.controls.startDate) ? 'startDate-error' : null">
+              @if(isFieldInvalid(form.controls.startDate)) {
+                <span id="startDate-error" class="form-error">Ingresa una fecha de inicio válida y obligatoria.</span>
+              }
             </div>
             <div class="form-field">
               <label for="endDate">Fecha de término</label>
-              <input id="endDate" type="date" formControlName="endDate">
+              <input id="endDate" type="date" formControlName="endDate"
+                [attr.min]="form.controls.startDate.valid ? form.controls.startDate.value : null"
+                [class.invalid]="isFieldInvalid(form.controls.endDate, form.hasError('endBeforeStart'))"
+                [attr.aria-invalid]="isFieldInvalid(form.controls.endDate, form.hasError('endBeforeStart'))"
+                [attr.aria-describedby]="isFieldInvalid(form.controls.endDate, form.hasError('endBeforeStart')) ? 'endDate-error' : null">
+              @if(isFieldInvalid(form.controls.endDate, form.hasError('endBeforeStart'))) {
+                <span id="endDate-error" class="form-error">Ingresa una fecha válida, igual o posterior a la fecha de inicio.</span>
+              }
             </div>
             <div class="form-field">
               <label for="salary">Salario (PEN) *</label>
-              <input id="salary" type="number" min="0.01" step="0.01" formControlName="salary">
-              @if(form.controls.salary.touched && form.controls.salary.invalid) {
-                <span class="form-error">Ingresa un salario mayor que cero, con hasta dos decimales y no superior a S/ 99 999 999,99.</span>
+              <input id="salary" type="text" inputmode="decimal" placeholder="Ej. 1500.50" formControlName="salary"
+                [class.invalid]="isFieldInvalid(form.controls.salary)"
+                [attr.aria-invalid]="isFieldInvalid(form.controls.salary)"
+                [attr.aria-describedby]="isFieldInvalid(form.controls.salary) ? 'salary-error' : null">
+              @if(isFieldInvalid(form.controls.salary)) {
+                <span id="salary-error" class="form-error">Ingresa un salario obligatorio mayor que cero, hasta S/ 99 999 999,99, con un máximo de dos decimales separados por un punto.</span>
               }
             </div>
             <div class="form-field full-width">
               <label for="conditions">Condiciones</label>
-              <textarea id="conditions" rows="5" maxlength="5000" formControlName="conditions"></textarea>
-              <small>Máximo 5000 caracteres.</small>
+              <textarea id="conditions" rows="5" maxlength="5000" formControlName="conditions"
+                [class.invalid]="isFieldInvalid(form.controls.conditions)"
+                [attr.aria-invalid]="isFieldInvalid(form.controls.conditions)"
+                [attr.aria-describedby]="isFieldInvalid(form.controls.conditions) ? 'conditions-error' : 'conditions-help'"></textarea>
+              @if(isFieldInvalid(form.controls.conditions)) {
+                <span id="conditions-error" class="form-error">Máximo 5000 caracteres, sin espacios al inicio ni al final.</span>
+              } @else {
+                <small id="conditions-help">Máximo 5000 caracteres.</small>
+              }
             </div>
           </div>
           <div class="form-actions">

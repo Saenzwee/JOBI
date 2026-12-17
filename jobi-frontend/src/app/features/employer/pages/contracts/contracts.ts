@@ -1,14 +1,14 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { AbstractControl, ReactiveFormsModule, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, of } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { getNameInitials } from '../../../../shared/utils/text-utils';
 import { formatPeruvianDate } from '../../../../shared/utils/date-utils';
 import { combineObservableLists } from '../../../../shared/utils/observable-utils';
+import { isoDate, localDate, moneyAmount, noEdgeWhitespace } from '../../../../shared/utils/form-validators';
 
 import {
   Application
@@ -62,16 +62,38 @@ export class EmployerContracts implements OnInit {
   });
 
   readonly form = this.formBuilder.nonNullable.group({
-    startDate: [this.getToday(), [Validators.required]],
-    endDate: [''],
-    salary: ['', [
+    startDate: [localDate(), [Validators.required, isoDate]],
+    endDate: ['', [isoDate]],
+    salary: this.formBuilder.nonNullable.control<string | number | null>('', [
       Validators.required,
-      Validators.pattern(/^\d+(\.\d{1,2})?$/),
-      Validators.min(0.01),
-      Validators.max(99999999.99)
-    ]],
-    conditions: ['', [Validators.maxLength(5000)]]
+      moneyAmount
+    ]),
+    conditions: ['', [Validators.maxLength(5000), noEdgeWhitespace]]
+  }, {
+    validators: (group: AbstractControl) => this.validateDateRange(group)
   });
+
+  private validateDateRange(group: AbstractControl): ValidationErrors | null {
+    const start = group.get('startDate');
+    const end = group.get('endDate');
+
+    return start?.valid && end?.valid && start.value && end.value
+      && end.value < start.value
+      ? { endBeforeStart: true }
+      : null;
+  }
+
+  isFieldInvalid(control: AbstractControl, groupError = false): boolean {
+    return groupError || (control.invalid && (control.touched || control.dirty));
+  }
+
+  private availableApplication(application: Application): Application | null {
+    return this.applicationsWithContract().find(item =>
+      item.id === application.id
+      && item.jobOfferId === application.jobOfferId
+      && this.offers().some(offer => offer.id === item.jobOfferId)
+    ) ?? null;
+  }
 
   ngOnInit(): void {
     this.loadContracts();
@@ -115,10 +137,18 @@ export class EmployerContracts implements OnInit {
   }
 
   openCreateForm(application: Application): void {
+    if (this.saving()) return;
+
     this.actionError.set('');
-    this.selectedApplication.set(application);
+    const available = this.availableApplication(application);
+    if (!available) {
+      this.actionError.set('La postulación debe estar aceptada y no tener otro contrato.');
+      return;
+    }
+
+    this.selectedApplication.set(available);
     this.form.reset({
-      startDate: this.getToday(),
+      startDate: localDate(),
       endDate: '',
       salary: '',
       conditions: ''
@@ -132,30 +162,34 @@ export class EmployerContracts implements OnInit {
   }
 
   createContract(): void {
+    if (this.saving()) return;
+
     this.actionError.set('');
     this.success.set('');
 
-    if (!this.selectedApplication()) {
+    const selected = this.selectedApplication();
+    if (!selected) {
       this.actionError.set('Selecciona una postulación aceptada.');
+      return;
+    }
+
+    const application = this.availableApplication(selected);
+    if (!application) {
+      this.actionError.set('La postulación debe estar aceptada y no tener otro contrato.');
       return;
     }
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.actionError.set(
+        this.form.hasError('endBeforeStart')
+          ? 'La fecha de término no puede ser anterior a la fecha de inicio.'
+          : 'Revisa los campos del formulario.'
+      );
       return;
     }
 
     const values = this.form.getRawValue();
-    if (values.endDate && values.endDate < values.startDate) {
-      this.actionError.set('La fecha de término no puede ser anterior a la fecha de inicio.');
-      return;
-    }
-
-    const application = this.selectedApplication();
-    if (!application) {
-      this.actionError.set('Selecciona una postulación aceptada.');
-      return;
-    }
     const request: ContractRequest = {
       applicationId: application.id,
       startDate: values.startDate,
@@ -172,7 +206,8 @@ export class EmployerContracts implements OnInit {
         const ownedOffer = this.offers().some(
           offer => offer.id === contract.jobOfferId
         );
-        if (!ownedOffer || contract.applicationId !== application.id) {
+        if (!ownedOffer || contract.applicationId !== application.id
+          || contract.jobOfferId !== application.jobOfferId) {
           this.actionError.set(
             'El servidor devolvió un contrato que no coincide con la postulación seleccionada. No se agregará.'
           );
@@ -251,13 +286,6 @@ export class EmployerContracts implements OnInit {
 
   canFinalize(contract: Contract): boolean {
     return contract.status === 'ACTIVO';
-  }
-
-  private getToday(): string {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${now.getFullYear()}-${month}-${day}`;
   }
 
   private combineLists(

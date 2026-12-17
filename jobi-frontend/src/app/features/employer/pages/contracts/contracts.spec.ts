@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
@@ -20,6 +20,7 @@ import {
 describe('EmployerContracts', () => {
 
   let component: EmployerContracts;
+  let fixture: ComponentFixture<EmployerContracts>;
 
   const offer = {
     id: 1,
@@ -193,11 +194,13 @@ describe('EmployerContracts', () => {
       ]
     });
 
-    const fixture = TestBed.createComponent(
+    fixture = TestBed.createComponent(
       EmployerContracts
     );
 
     component = fixture.componentInstance;
+    component.offers.set([offer, secondOffer]);
+    component.applications.set([application, secondApplication]);
 
   });
 
@@ -804,6 +807,180 @@ describe('EmployerContracts', () => {
 
   });
 
+  it.each(['2026-02-30', '2026-13-01', '2026-01-00', '2025-02-29', '15/12/2026', ' 2026-12-15', '2026-12-15 '])(
+    'should reject impossible or malformed dates in either field: %s', date => {
+      prepareValidForm();
+      component.form.controls.startDate.setValue(date);
+      component.createContract();
+      expect(component.form.controls.startDate.hasError('invalidDate')).toBe(true);
+      expect(contractService.createContract).not.toHaveBeenCalled();
+
+      component.form.controls.startDate.setValue('2026-12-15');
+      component.form.controls.endDate.setValue(date);
+      component.createContract();
+      expect(component.form.controls.endDate.hasError('invalidDate')).toBe(true);
+      expect(contractService.createContract).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should revalidate date ordering when either date changes', () => {
+    prepareValidForm();
+    component.form.controls.endDate.setValue('2026-12-14');
+    expect(component.form.hasError('endBeforeStart')).toBe(true);
+    component.form.controls.startDate.setValue('2026-12-14');
+    expect(component.form.hasError('endBeforeStart')).toBe(false);
+    component.form.controls.startDate.setValue('2026-12-15');
+    expect(component.form.hasError('endBeforeStart')).toBe(true);
+    component.form.controls.endDate.setValue('2026-12-16');
+    expect(component.form.valid).toBe(true);
+  });
+
+  it('should allow a valid leap day', () => {
+    prepareValidForm();
+    component.form.patchValue({ startDate: '2024-02-29', endDate: '2024-02-29' });
+    component.createContract();
+    expect(contractService.createContract).toHaveBeenCalledWith(
+      expect.objectContaining({ startDate: '2024-02-29', endDate: '2024-02-29' })
+    );
+  });
+
+  it.each([null, NaN, Infinity, 0, '0000000001', '1500\n'])(
+    'should reject additional invalid salaries %s', salary => {
+      prepareValidForm();
+      component.form.controls.salary.setValue(salary);
+      component.createContract();
+      expect(component.form.controls.salary.invalid).toBe(true);
+      expect(contractService.createContract).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should submit a numeric salary correctly', () => {
+    prepareValidForm();
+    component.form.controls.salary.setValue(1250.5);
+    component.createContract();
+    expect(contractService.createContract).toHaveBeenCalledWith(
+      expect.objectContaining({ salary: 1250.5 })
+    );
+  });
+
+  it('should render field errors and clear them after correcting input', () => {
+    contractService.getMyEmployerContracts.mockReturnValue(of([]));
+    fixture.detectChanges();
+    component.openCreateForm(application);
+    fixture.detectChanges();
+
+    const salary = fixture.nativeElement.querySelector('#salary') as HTMLInputElement;
+    const startDate = fixture.nativeElement.querySelector('#startDate') as HTMLInputElement;
+    const endDate = fixture.nativeElement.querySelector('#endDate') as HTMLInputElement;
+    salary.value = '1e3';
+    salary.dispatchEvent(new Event('input'));
+    startDate.value = '2026-12-15';
+    startDate.dispatchEvent(new Event('input'));
+    endDate.value = '2026-12-14';
+    endDate.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(salary.inputMode).toBe('decimal');
+    expect(salary.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#salary-error')?.textContent).toContain('dos decimales');
+    expect(endDate.min).toBe('2026-12-15');
+    expect(endDate.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#endDate-error')?.textContent).toContain('posterior');
+    component.createContract();
+    expect(contractService.createContract).not.toHaveBeenCalled();
+
+    salary.value = '1500.50';
+    salary.dispatchEvent(new Event('input'));
+    endDate.value = '2026-12-15';
+    endDate.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(salary.getAttribute('aria-invalid')).toBe('false');
+    expect(endDate.getAttribute('aria-invalid')).toBe('false');
+    expect(fixture.nativeElement.querySelector('#salary-error')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#endDate-error')).toBeNull();
+    component.createContract();
+    expect(contractService.createContract).toHaveBeenCalledWith(
+      expect.objectContaining({ salary: 1500.5, endDate: '2026-12-15' })
+    );
+  });
+
+  it.each(['PENDIENTE', 'RECHAZADA', 'CANCELADA'] as const)(
+    'should refuse to open or submit a non-accepted application (%s)', status => {
+      const unavailable = { ...application, status };
+      component.applications.set([unavailable]);
+      component.openCreateForm(unavailable);
+      expect(component.selectedApplication()).toBeNull();
+      expect(component.actionError()).toContain('aceptada');
+
+      component.selectedApplication.set(unavailable);
+      component.form.controls.salary.setValue('1500');
+      component.createContract();
+      expect(contractService.createContract).not.toHaveBeenCalled();
+    }
+  );
+
+  it('should refuse an application outside the employer offers', () => {
+    component.offers.set([secondOffer]);
+    component.openCreateForm(application);
+    expect(component.selectedApplication()).toBeNull();
+    component.selectedApplication.set(application);
+    component.form.controls.salary.setValue('1500');
+    component.createContract();
+    expect(contractService.createContract).not.toHaveBeenCalled();
+  });
+
+  it('should refuse an unknown application even if its status is accepted', () => {
+    const unknown = { ...application, id: 999 };
+    component.openCreateForm(unknown);
+    expect(component.selectedApplication()).toBeNull();
+    expect(component.actionError()).toContain('aceptada');
+  });
+
+  it('should refuse an application which already has a contract', () => {
+    component.contracts.set([contract]);
+    component.openCreateForm(application);
+    expect(component.selectedApplication()).toBeNull();
+    expect(component.actionError()).toContain('otro contrato');
+  });
+
+  it('should recheck application eligibility before sending the form', () => {
+    prepareValidForm();
+    component.contracts.set([contract]);
+    component.createContract();
+    expect(component.actionError()).toContain('otro contrato');
+    expect(contractService.createContract).not.toHaveBeenCalled();
+  });
+
+  it('should reject a newly cancelled application before sending the form', () => {
+    prepareValidForm();
+    component.applications.set([{ ...application, status: 'CANCELADA' }]);
+    component.createContract();
+    expect(component.actionError()).toContain('aceptada');
+    expect(contractService.createContract).not.toHaveBeenCalled();
+  });
+
+  it('should prevent repeated submission and switching candidates while saving', () => {
+    prepareValidForm();
+    const response = new Subject<Contract>();
+    contractService.createContract.mockReturnValue(response);
+    component.createContract();
+    component.createContract();
+    component.openCreateForm(secondApplication);
+    expect(component.selectedApplication()).toEqual(application);
+    expect(contractService.createContract).toHaveBeenCalledTimes(1);
+    response.next(contract);
+    response.complete();
+    expect(component.saving()).toBe(false);
+  });
+
+  it('should reject a response for a different offer even if owned by the employer', () => {
+    prepareValidForm();
+    contractService.createContract.mockReturnValue(of({ ...contract, jobOfferId: secondOffer.id }));
+    component.createContract();
+    expect(component.contracts()).toEqual([]);
+    expect(component.actionError()).toContain('no coincide');
+  });
+
   // ==========================================
   // CREACION DE CONTRATOS
   // ==========================================
@@ -874,40 +1051,24 @@ describe('EmployerContracts', () => {
 
   });
 
-  it('should omit whitespace-only conditions', () => {
+  it.each(['   ', ' Trabajo presencial', 'Trabajo presencial ', '\tTrabajo', 'Trabajo\n'])(
+    'should reject conditions with edge whitespace %s', conditions => {
+      prepareValidForm();
+      component.form.controls.conditions.setValue(conditions);
+      component.createContract();
+      expect(component.form.controls.conditions.hasError('edgeWhitespace')).toBe(true);
+      expect(component.actionError()).toBe('Revisa los campos del formulario.');
+      expect(contractService.createContract).not.toHaveBeenCalled();
+    }
+  );
 
+  it('should allow multiline conditions with internal whitespace', () => {
     prepareValidForm();
-
-    component.form.controls.conditions.setValue('   ');
-
+    component.form.controls.conditions.setValue('Trabajo presencial\nHorario flexible');
     component.createContract();
-
-    expect(contractService.createContract)
-      .toHaveBeenCalledWith({
-        applicationId: 1,
-        startDate: '2026-12-15',
-        endDate: '2027-06-15',
-        salary: 1500
-      });
-
-  });
-
-  it('should trim contract conditions', () => {
-
-    prepareValidForm();
-
-    component.form.controls.conditions
-      .setValue('  Trabajo presencial  ');
-
-    component.createContract();
-
-    expect(contractService.createContract)
-      .toHaveBeenCalledWith(
-        expect.objectContaining({
-          conditions: 'Trabajo presencial'
-        })
-      );
-
+    expect(contractService.createContract).toHaveBeenCalledWith(
+      expect.objectContaining({ conditions: 'Trabajo presencial\nHorario flexible' })
+    );
   });
 
   it('should omit all empty optional fields', () => {
